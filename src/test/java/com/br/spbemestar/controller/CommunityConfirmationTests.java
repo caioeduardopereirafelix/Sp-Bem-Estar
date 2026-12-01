@@ -80,6 +80,43 @@ class CommunityConfirmationTests {
     }
 
     @Test
+    void peopleWhoSayItIsStillThereCountAsPeopleWhoSawIt() {
+        Long id = newIssue(-24.14);
+        double before = priority(id);
+        String someone = person();
+
+        vote(id, true, someone);
+        vote(id, true, person());
+
+        assertThat(people(id)).isEqualTo(3);
+        assertThat(priority(id)).isGreaterThan(before);
+        assertThat(mvc.get().uri("/api/v1/issues/{id}", id).exchange()).bodyJson()
+                .extractingPath("$.photoReporterCount").isEqualTo(1);
+
+        vote(id, false, someone);
+
+        assertThat(people(id)).isEqualTo(2);
+    }
+
+    @Test
+    void whoReportedAndConfirmsCountsOnce() {
+        String reporter = person();
+        MvcTestResult created = mvc.post().uri("/api/v1/reports").multipart()
+                .header(HttpHeaders.AUTHORIZATION, reporter)
+                .file("photo", TestPhotos.jpeg())
+                .param("category", "POTHOLE").param("latitude", "-24.15").param("longitude", "-47.50")
+                .exchange();
+        assertThat(created).hasStatus(HttpStatus.CREATED);
+        Long id = jdbc.queryForObject("""
+                SELECT issue_id FROM report WHERE abs(ST_Y(location::geometry) + 24.15) < 0.0001
+                """, Long.class);
+
+        vote(id, true, reporter);
+
+        assertThat(people(id)).isEqualTo(1);
+    }
+
+    @Test
     void votingRequiresLogin() {
         Long id = newIssue(-24.13);
 
@@ -93,6 +130,14 @@ class CommunityConfirmationTests {
 
     private String person() {
         return TestReporters.bearer(citizens);
+    }
+
+    private int people(Long id) {
+        return jdbc.queryForObject("SELECT reporter_count FROM issue WHERE id = ?", Integer.class, id);
+    }
+
+    private double priority(Long id) {
+        return jdbc.queryForObject("SELECT priority_score FROM issue WHERE id = ?", Double.class, id);
     }
 
     private String status(Long id) {

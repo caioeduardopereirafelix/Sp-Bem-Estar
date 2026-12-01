@@ -13,14 +13,22 @@ import java.util.Optional;
 
 public interface IssueRepository extends JpaRepository<Issue, Long> {
 
-    String COUNT_REPORTERS = """
-            WITH reporters AS (
-                SELECT r.issue_id, count(DISTINCT coalesce(r.reporter_hash, 'relato-' || r.id)) AS total
+    String PEOPLE_FROM_REPORTS = """
+            WITH people AS (
+                SELECT r.issue_id, coalesce(r.reporter_hash, 'relato-' || r.id) AS person
                 FROM report r
                 WHERE r.moderation_status IS DISTINCT FROM 'REJECTED'
             """;
+    String PEOPLE_FROM_CONFIRMATIONS = """
+                UNION
+                SELECT c.issue_id, c.reporter_hash
+                FROM issue_confirmation c
+                WHERE c.still_there
+            """;
     String UPDATE_PRIORITY = """
-                GROUP BY r.issue_id
+            ),
+            reporters AS (
+                SELECT issue_id, count(DISTINCT person) AS total FROM people GROUP BY issue_id
             )
             UPDATE issue i
             SET reporter_count = rp.total,
@@ -53,10 +61,11 @@ public interface IssueRepository extends JpaRepository<Issue, Long> {
     Optional<Issue> findForUpdate(@Param("id") Long id);
 
     @Modifying(flushAutomatically = true)
-    @Query(value = COUNT_REPORTERS + " AND r.issue_id = :id " + UPDATE_PRIORITY + " AND i.id = :id", nativeQuery = true)
+    @Query(value = PEOPLE_FROM_REPORTS + " AND r.issue_id = :id " + PEOPLE_FROM_CONFIRMATIONS + " AND c.issue_id = :id "
+            + UPDATE_PRIORITY + " AND i.id = :id", nativeQuery = true)
     int recalculatePriority(@Param("id") Long id, @Param("now") Instant now);
 
     @Modifying
-    @Query(value = COUNT_REPORTERS + UPDATE_PRIORITY, nativeQuery = true)
+    @Query(value = PEOPLE_FROM_REPORTS + PEOPLE_FROM_CONFIRMATIONS + UPDATE_PRIORITY, nativeQuery = true)
     int recalculateOpenPriorities(@Param("now") Instant now);
 }

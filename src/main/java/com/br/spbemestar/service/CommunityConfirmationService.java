@@ -29,6 +29,7 @@ public class CommunityConfirmationService {
     private final IssueRepository issues;
     private final IssueConfirmationRepository confirmations;
     private final ReporterHasher hasher;
+    private final PriorityService priority;
     private final CommunityProperties properties;
     private final MeterRegistry meters;
     private final Clock clock;
@@ -46,6 +47,7 @@ public class CommunityConfirmationService {
                 () -> confirmations.save(IssueConfirmation.of(issueId, reporterHash, stillThere, now)));
         confirmations.flush();
         meters.counter("spbemestar.community.confirmations", "vote", stillThere ? "still_there" : "fixed").increment();
+        priority.recalculate(issueId);
 
         long fixed = confirmations.countByIssueIdAndStillThere(issueId, false);
         long stillThereCount = confirmations.countByIssueIdAndStillThere(issueId, true);

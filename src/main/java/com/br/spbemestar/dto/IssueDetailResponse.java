@@ -14,6 +14,7 @@ public record IssueDetailResponse(
         String neighborhood,
         int reportCount,
         int reporterCount,
+        int photoReporterCount,
         BigDecimal priorityScore,
         Instant firstReportedAt,
         Instant lastReportedAt,

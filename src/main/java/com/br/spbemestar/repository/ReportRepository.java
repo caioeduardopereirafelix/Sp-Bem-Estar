@@ -13,6 +13,12 @@ public interface ReportRepository extends JpaRepository<Report, Long> {
 
     List<Report> findByIssueIdOrderByCreatedAt(Long issueId);
 
+    @Query(value = """
+            SELECT count(DISTINCT coalesce(reporter_hash, 'relato-' || id)) FROM report
+            WHERE issue_id = :issueId AND moderation_status IS DISTINCT FROM 'REJECTED'
+            """, nativeQuery = true)
+    int countReporters(@Param("issueId") Long issueId);
+
     @Query("""
             SELECT r FROM Report r
             WHERE r.issue.id = :issueId

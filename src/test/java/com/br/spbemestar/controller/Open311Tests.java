@@ -63,7 +63,7 @@ class Open311Tests {
         body.extractingPath("$[0].status_notes").isEqualTo("Aberto");
         body.extractingPath("$[0].service_code").isEqualTo("POTHOLE");
         body.extractingPath("$[0].agency_responsible").isEqualTo("Prefeitura de Teste");
-        body.extractingPath("$[0].description").isEqualTo("Relatado por 1 pessoa.");
+        body.extractingPath("$[0].description").isEqualTo("Visto por 1 pessoa.");
         body.extractingPath("$[0].lat").isEqualTo(-28.10);
         body.extractingPath("$[0].long").isEqualTo(-48.50);
         body.extractingPath("$[0].requested_datetime").asString().matches("\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}-03:00");

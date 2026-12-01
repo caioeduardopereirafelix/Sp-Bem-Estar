@@ -105,8 +105,8 @@ public class Open311Service {
                 notes,
                 row.categoryName(),
                 row.categoryCode(),
-                row.reporterCount() == 1 ? "Relatado por 1 pessoa."
-                        : "Relatado por " + row.reporterCount() + " pessoas.",
+                row.reporterCount() == 1 ? "Visto por 1 pessoa."
+                        : "Visto por " + row.reporterCount() + " pessoas.",
                 blankToNull(privacy.controller()),
                 format(row.requestedAt()),
                 format(row.updatedAt()),
