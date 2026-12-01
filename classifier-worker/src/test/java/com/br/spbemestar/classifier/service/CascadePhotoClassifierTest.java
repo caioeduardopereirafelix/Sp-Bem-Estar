@@ -32,6 +32,23 @@ class CascadePhotoClassifierTest {
     }
 
     @Test
+    void aConfidentLocalAnswerThatAgreesWithTheChosenKindDoesNotCallTheAi() {
+        Classification result = cascade(new Classification("POTHOLE", 0.91), ok()).classify(photo, "POTHOLE");
+
+        assertThat(result.label()).isEqualTo("POTHOLE");
+        assertThat(aiCalls).hasValue(0);
+    }
+
+    @Test
+    void aConfidentLocalAnswerThatDisagreesWithTheChosenKindGoesToTheAi() {
+        Classification result = cascade(new Classification("FLOODING", 0.97), ok()).classify(photo, "SIDEWALK");
+
+        assertThat(result).isEqualTo(new Classification("TRASH", 0.95));
+        assertThat(aiCalls).hasValue(1);
+        assertThat(decided("ai")).isEqualTo(1);
+    }
+
+    @Test
     void withoutTheAiTheLocalAnswerStays() {
         PhotoClassifier down = bytes -> {
             aiCalls.incrementAndGet();

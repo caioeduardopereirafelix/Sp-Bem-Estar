@@ -53,6 +53,14 @@ class ClassifyControllerTests {
     }
 
     @Test
+    void acceptsTheKindChosenByThePerson() {
+        assertThat(mvc.post().uri("/api/classify?category=TRASH").contentType(MediaType.IMAGE_JPEG)
+                .header(HttpHeaders.AUTHORIZATION, apiAuth())
+                .content(TestImages.jpeg(Color.RED)).exchange())
+                .hasStatusOk().bodyJson().extractingPath("$.label").isEqualTo("POTHOLE");
+    }
+
+    @Test
     void onlyTheApiClassifies() {
         assertThat(classify(TestImages.jpeg(Color.RED), null)).hasStatus(HttpStatus.UNAUTHORIZED);
         assertThat(classify(TestImages.jpeg(Color.RED), basic("api-teste", UUID.randomUUID().toString())))

@@ -33,7 +33,7 @@ class HttpPhotoPrecheckTest {
 
     @Test
     void asksTheWorkerWithTheApiCredentials() {
-        worker.expect(requestTo("http://worker:8081/api/classify"))
+        worker.expect(requestTo("http://worker:8081/api/classify?category=POTHOLE"))
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(header(HttpHeaders.CONTENT_TYPE, MediaType.IMAGE_JPEG_VALUE))
                 .andExpect(header(HttpHeaders.AUTHORIZATION, "Basic " + Base64.getEncoder()
@@ -43,24 +43,24 @@ class HttpPhotoPrecheckTest {
                         {"label": "TRASH", "confidence": 0.91, "modelVersion": "v1"}
                         """, MediaType.APPLICATION_JSON));
 
-        assertThat(precheck("http://worker:8081/").classify(photo, MediaType.IMAGE_JPEG_VALUE))
+        assertThat(precheck("http://worker:8081/").classify(photo, MediaType.IMAGE_JPEG_VALUE, "POTHOLE"))
                 .contains(new PhotoPrecheck.Prediction("TRASH", 0.91));
         worker.verify();
     }
 
     @Test
     void aFailingWorkerNeverBlocksTheReport() {
-        worker.expect(requestTo("http://worker:8081/api/classify")).andRespond(withServerError());
+        worker.expect(requestTo("http://worker:8081/api/classify?category=POTHOLE")).andRespond(withServerError());
 
-        assertThat(precheck("http://worker:8081").classify(photo, MediaType.IMAGE_JPEG_VALUE)).isEmpty();
+        assertThat(precheck("http://worker:8081").classify(photo, MediaType.IMAGE_JPEG_VALUE, "POTHOLE")).isEmpty();
         assertThat(meters.counter("spbemestar.reports.precheck", "outcome", "unavailable").count()).isEqualTo(1);
     }
 
     @Test
     void doesNothingWhenTurnedOff() {
-        worker.expect(never(), requestTo("http://worker:8081/api/classify"));
+        worker.expect(never(), requestTo("http://worker:8081/api/classify?category=POTHOLE"));
 
-        assertThat(precheck("").classify(photo, MediaType.IMAGE_JPEG_VALUE)).isEmpty();
+        assertThat(precheck("").classify(photo, MediaType.IMAGE_JPEG_VALUE, "POTHOLE")).isEmpty();
         worker.verify();
     }
 

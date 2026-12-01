@@ -44,11 +44,6 @@ public class ReportService {
 
     public ReportResult create(UUID reporterId, String categoryCode, double latitude, double longitude,
                                byte[] photo) {
-        return create(reporterId, categoryCode, latitude, longitude, photo, false);
-    }
-
-    public ReportResult create(UUID reporterId, String categoryCode, double latitude, double longitude,
-                               byte[] photo, boolean confirmCategory) {
         GeoPoints.of(latitude, longitude);
         String reporterHash = reporterHasher.reporterHash(reporterId);
         if (categories.findByCodeAndActiveTrue(categoryCode).isEmpty()) {
@@ -56,12 +51,7 @@ public class ReportService {
         }
 
         ExifStripper.SanitizedPhoto sanitized = exifStripper.strip(photo);
-        Optional<PhotoPrecheck.Prediction> prediction = Optional.empty();
-        if (confirmCategory) {
-            precheckOutcome("insisted");
-        } else {
-            prediction = precheck(categoryCode, sanitized);
-        }
+        Optional<PhotoPrecheck.Prediction> prediction = precheck(categoryCode, sanitized);
         String photoId = photoStorage.store(sanitized);
         Optional<PhotoPrecheck.Prediction> seen = prediction;
 
@@ -77,12 +67,14 @@ public class ReportService {
     }
 
     private Optional<PhotoPrecheck.Prediction> precheck(String categoryCode, ExifStripper.SanitizedPhoto sanitized) {
-        Optional<PhotoPrecheck.Prediction> prediction = photoPrecheck.classify(sanitized.content(), sanitized.contentType());
+        Optional<PhotoPrecheck.Prediction> prediction = photoPrecheck.classify(sanitized.content(), sanitized.contentType(),
+                categoryCode);
         if (prediction.isEmpty()) {
             return prediction;
         }
         PhotoPrecheck.Prediction seen = prediction.get();
-        if (seen.category().equals(categoryCode) || seen.confidence() < precheckProperties.rejectConfidence()) {
+        if (seen.category().equals(categoryCode) || seen.confidence() < precheckProperties.rejectConfidence()
+                || PhotoPrecheck.ONNX_FALLBACK.equals(seen.source())) {
             precheckOutcome("passed");
             return prediction;
         }

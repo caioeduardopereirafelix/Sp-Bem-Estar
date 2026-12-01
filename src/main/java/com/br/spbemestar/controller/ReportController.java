@@ -15,7 +15,6 @@ import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -37,13 +36,12 @@ public class ReportController {
     @ResponseStatus(HttpStatus.CREATED)
     public ReportResponse create(@RequestPart("photo") MultipartFile photo,
                                  @Valid @ModelAttribute CreateReportRequest request,
-                                 @RequestParam(defaultValue = "false") boolean confirmCategory,
                                  @ReporterId UUID reporterId) throws IOException {
         citizens.requireAccount(reporterId);
         if (photo.isEmpty()) {
             throw new InvalidPhotoException("A foto é obrigatória");
         }
         return ReportResponse.from(reportService.create(reporterId,
-                request.category(), request.latitude(), request.longitude(), photo.getBytes(), confirmCategory));
+                request.category(), request.latitude(), request.longitude(), photo.getBytes()));
     }
 }

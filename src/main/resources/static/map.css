@@ -1314,12 +1314,6 @@ select, input[type="text"], input[type="email"], input[type="password"], input[t
     color: var(--text-primary);
 }
 
-.suggestion .link-button {
-    justify-self: center;
-    text-align: center;
-    color: var(--text-secondary);
-}
-
 .photo-check {
     margin: 0;
     padding: 12px 14px;

@@ -51,7 +51,7 @@ function startReport() {
 }
 
 export function resetReport() {
-    state.report = {step: 'where', category: null, active: false, confirmCategory: false};
+    state.report = {step: 'where', category: null, active: false};
     hideSuggestion();
     state.pickedLocation = null;
     state.pickMarker?.remove();
@@ -177,7 +177,6 @@ export function renderCategoryTiles() {
         tile.addEventListener('click', () => {
             chooseCategory(tile.dataset.category);
             hideSuggestion();
-            state.report.confirmCategory = false;
             goToStep('photo');
         });
     });
@@ -207,8 +206,6 @@ function showSuggestion(problem) {
         accept.dataset.category = predicted;
         accept.hidden = false;
     }
-    document.getElementById('suggestion-insist').textContent =
-        `Enviar como ${categoryLabel(chosen)} mesmo assim`;
     suggestion.hidden = false;
     reportForm.querySelector('[type="submit"]').hidden = true;
     suggestion.scrollIntoView({block: 'nearest'});
@@ -233,15 +230,8 @@ document.getElementById('suggestion-photo').addEventListener('click', () => {
     reportForm.elements.photo.click();
 });
 
-document.getElementById('suggestion-insist').addEventListener('click', () => {
-    state.report.confirmCategory = true;
-    hideSuggestion();
-    reportForm.requestSubmit();
-});
-
 reportForm.elements.photo.addEventListener('change', () => {
     hideSuggestion();
-    state.report.confirmCategory = false;
     const file = reportForm.elements.photo.files[0];
     const preview = document.getElementById('photo-preview');
     if (state.photoUrl) {
@@ -264,9 +254,6 @@ reportForm.addEventListener('submit', async (event) => {
     const data = new FormData(reportForm);
     data.set('latitude', state.pickedLocation.lat.toFixed(6));
     data.set('longitude', state.pickedLocation.lng.toFixed(6));
-    if (state.report.confirmCategory) {
-        data.set('confirmCategory', 'true');
-    }
 
     submit.disabled = true;
     setReportMessage('Enviando…');

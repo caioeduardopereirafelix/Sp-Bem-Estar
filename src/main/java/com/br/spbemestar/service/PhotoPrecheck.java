@@ -6,7 +6,9 @@ public interface PhotoPrecheck {
 
     String NOT_A_PROBLEM = "OTHER";
 
-    Optional<Prediction> classify(byte[] photo, String contentType);
+    String ONNX_FALLBACK = "onnx_fallback";
+
+    Optional<Prediction> classify(byte[] photo, String contentType, String chosenCategory);
 
     record Prediction(String category, double confidence, String source) {
 
