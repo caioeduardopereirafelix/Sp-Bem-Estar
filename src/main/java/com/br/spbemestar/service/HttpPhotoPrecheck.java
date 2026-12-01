@@ -23,13 +23,13 @@ public class HttpPhotoPrecheck implements PhotoPrecheck {
     }
 
     @Override
-    public Optional<Prediction> classify(byte[] photo, String contentType) {
+    public Optional<Prediction> classify(byte[] photo, String contentType, String chosenCategory) {
         if (!properties.enabled()) {
             return Optional.empty();
         }
         try {
             Response response = client.post()
-                    .uri(properties.url().replaceAll("/+$", "") + "/api/classify")
+                    .uri(properties.url().replaceAll("/+$", "") + "/api/classify?category={category}", chosenCategory)
                     .contentType(MediaType.parseMediaType(contentType))
                     .headers(headers -> {
                         if (properties.username() != null && properties.password() != null) {

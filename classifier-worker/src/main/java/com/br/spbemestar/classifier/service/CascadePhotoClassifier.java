@@ -21,8 +21,14 @@ public class CascadePhotoClassifier implements PhotoClassifier {
 
     @Override
     public Classification classify(byte[] photo) {
+        return classify(photo, null);
+    }
+
+    @Override
+    public Classification classify(byte[] photo, String expectedCategory) {
         Classification first = local.classify(photo);
-        if (first.confidence() >= threshold) {
+        boolean agrees = expectedCategory == null || expectedCategory.equals(first.label());
+        if (agrees && first.confidence() >= threshold) {
             decided("onnx");
             return first;
         }

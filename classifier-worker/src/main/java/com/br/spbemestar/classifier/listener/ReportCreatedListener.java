@@ -54,7 +54,7 @@ public class ReportCreatedListener {
     private Classification classify(ReportCreated event, byte[] photo) {
         Timer.Sample inference = Timer.start(meters);
         try {
-            return classifier.classify(photo);
+            return classifier.classify(photo, event.category());
         } catch (InvalidPhotoException e) {
             throw rejected("photo_unreadable", "Foto do relato %d ilegível: %s"
                     .formatted(event.reportId(), e.getMessage()), e);
