@@ -60,6 +60,9 @@ public class Report {
     @Column(precision = 4, scale = 3)
     private BigDecimal confidence;
 
+    @Column(name = "classified_by")
+    private String classifiedBy;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -83,9 +86,11 @@ public class Report {
         return new Report(issue, category, location, photoId, reporterHash, createdAt);
     }
 
-    public void applyClassification(String predicted, BigDecimal confidence, BigDecimal minimumConfidence) {
+    public void applyClassification(String predicted, BigDecimal confidence, BigDecimal minimumConfidence,
+                                    String classifiedBy) {
         this.predictedCategory = predicted;
         this.confidence = confidence;
+        this.classifiedBy = classifiedBy;
         if (confidence.compareTo(minimumConfidence) < 0) {
             this.classificationStatus = ClassificationStatus.LOW_CONFIDENCE;
         } else if (category.getCode().equals(predicted)) {

@@ -114,7 +114,8 @@ public class ReportService {
                 Report.of(issue, category, GeoPoints.of(latitude, longitude), photoId, reporterHash, now));
 
         if (prediction.isPresent()) {
-            classification.apply(report.getId(), prediction.get().category(), prediction.get().confidence());
+            classification.apply(report.getId(), prediction.get().category(), prediction.get().confidence(),
+                    prediction.get().source());
         } else {
             outbox.append(report.getId(), REPORT_CREATED, Map.of(
                     "reportId", report.getId(),

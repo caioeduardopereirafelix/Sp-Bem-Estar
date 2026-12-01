@@ -14,6 +14,6 @@ public record MyReportItem(
         PhotoCheck photoCheck
 ) {
 
-    public record PhotoCheck(String status, String predictedCategory) {
+    public record PhotoCheck(String status, String predictedCategory, String classifiedBy) {
     }
 }

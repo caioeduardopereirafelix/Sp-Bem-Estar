@@ -5,6 +5,12 @@ import {openLogin} from './login.js';
 
 export const myReports = {page: 0, items: [], total: 0};
 
+const CLASSIFIED_BY = {
+    ai: 'Foto conferida pela IA',
+    onnx: 'Foto conferida pelo modelo do app',
+    onnx_fallback: 'Foto conferida pelo modelo do app (a IA não respondeu)',
+};
+
 const myReportsMessage = document.getElementById('my-reports-message');
 
 export function setMyReportsMessage(text, kind) {
@@ -35,6 +41,8 @@ export async function loadMyReports(append = false) {
             </span>
             ${item.issueStatus === 'RESOLVED'
                 ? '<span class="track-done">Consertado, confirmado pela comunidade.</span>' : ''}
+            ${CLASSIFIED_BY[item.photoCheck?.classifiedBy]
+                ? `<span class="track-source">${CLASSIFIED_BY[item.photoCheck.classifiedBy]}</span>` : ''}
             ${['MISMATCH', 'LOW_CONFIDENCE'].includes(item.photoCheck?.status)
                 ? '<span class="track-check">A conferência automática não teve certeza de que a foto mostra este problema.</span>' : ''}
         </button></li>`).join('');

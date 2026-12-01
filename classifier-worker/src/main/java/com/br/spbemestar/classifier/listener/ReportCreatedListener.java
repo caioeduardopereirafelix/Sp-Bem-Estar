@@ -46,7 +46,8 @@ public class ReportCreatedListener {
 
         Classification classification = classify(event, photo);
         publisher.publish(messageId, new ReportClassified(
-                event.reportId(), classification.label(), classification.confidence(), properties.modelVersion()));
+                event.reportId(), classification.label(), classification.confidence(), properties.modelVersion(),
+                classification.source()));
         record(event, classification);
     }
 
@@ -74,8 +75,8 @@ public class ReportCreatedListener {
                 .serviceLevelObjectives(0.6, 0.8, 0.9)
                 .register(meters)
                 .record(classification.confidence());
-        log.info("Relato {} ({}) classificado como {} ({})", event.reportId(), event.category(),
-                classification.label(), "%.3f".formatted(classification.confidence()));
+        log.info("Relato {} ({}) classificado como {} ({}) por {}", event.reportId(), event.category(),
+                classification.label(), "%.3f".formatted(classification.confidence()), classification.source());
     }
 
     private ReportCreated parse(Message message) {

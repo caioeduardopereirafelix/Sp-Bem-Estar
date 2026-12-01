@@ -36,12 +36,12 @@ public class CascadePhotoClassifier implements PhotoClassifier {
             call.stop(timer(e.reason()));
             log.warn("IA indisponível ({}), fica a resposta do ONNX: {}", e.reason(), e.getMessage());
             decided("onnx_fallback");
-            return first;
+            return first.from(Classification.ONNX_FALLBACK);
         } catch (RuntimeException e) {
             call.stop(timer("error"));
             log.warn("Falha ao consultar a IA, fica a resposta do ONNX: {}", e.toString());
             decided("onnx_fallback");
-            return first;
+            return first.from(Classification.ONNX_FALLBACK);
         }
     }
 
