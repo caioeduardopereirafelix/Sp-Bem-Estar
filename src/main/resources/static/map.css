@@ -1200,6 +1200,13 @@ select, input[type="text"], input[type="email"], input[type="password"], input[t
     color: var(--status-progress);
 }
 
+.track-source {
+    display: block;
+    margin-top: 6px;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
 .track-done {
     display: block;
     margin-top: 6px;
@@ -1305,6 +1312,13 @@ select, input[type="text"], input[type="email"], input[type="password"], input[t
 .views .issue-popup > :not(.popup-hero) {
     margin-left: 0;
     margin-right: 0;
+}
+
+.track-source {
+    display: block;
+    margin-top: 6px;
+    font-size: 13px;
+    color: var(--text-muted);
 }
 
 .track-done {

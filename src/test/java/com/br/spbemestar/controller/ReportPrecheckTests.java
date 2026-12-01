@@ -107,12 +107,16 @@ class ReportPrecheckTests {
 
     @Test
     void theAnswerOfThePrecheckIsKeptAndThePhotoIsNotClassifiedAgain() {
-        sees("TRASH", 0.62);
+        when(precheck.classify(any(), anyString()))
+                .thenReturn(Optional.of(new PhotoPrecheck.Prediction("TRASH", 0.62, "ai")));
         assertThat(send("POTHOLE", -28.07, false)).hasStatus(HttpStatus.CREATED);
         when(precheck.classify(any(), anyString())).thenReturn(Optional.empty());
         assertThat(send("POTHOLE", -28.08, false)).hasStatus(HttpStatus.CREATED);
 
         assertThat(classificationAt(-28.07)).isEqualTo("MISMATCH");
+        assertThat(jdbc.queryForObject("""
+                SELECT classified_by FROM report WHERE abs(ST_Y(location::geometry) + 28.07) < 0.0001
+                """, String.class)).isEqualTo("ai");
         assertThat(eventsFor(-28.07)).isZero();
         assertThat(classificationAt(-28.08)).isEqualTo("PENDING");
         assertThat(eventsFor(-28.08)).isOne();

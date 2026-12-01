@@ -36,6 +36,7 @@ public class MyReportsService {
                 report.getCreatedAt(),
                 issue.latitude(),
                 issue.longitude(),
-                new MyReportItem.PhotoCheck(report.getClassificationStatus().name(), report.getPredictedCategory()));
+                new MyReportItem.PhotoCheck(report.getClassificationStatus().name(), report.getPredictedCategory(),
+                        report.getClassifiedBy()));
     }
 }

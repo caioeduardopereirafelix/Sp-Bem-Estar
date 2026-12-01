@@ -34,6 +34,7 @@ class ClaudePhotoClassifierTest {
 
         assertThat(result.label()).isEqualTo("TRASH");
         assertThat(result.confidence()).isEqualTo(0.95);
+        assertThat(result.source()).isEqualTo(Classification.AI);
         assertThat(answering("{\"category\": \"OTHER\", \"certainty\": \"media\"}").classify(TestImages.jpeg(Color.GRAY))
                 .confidence()).isEqualTo(0.75);
     }

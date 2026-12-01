@@ -42,7 +42,7 @@ class CascadePhotoClassifierTest {
         };
 
         assertThat(cascade(new Classification("POTHOLE", 0.4), down).classify(photo))
-                .isEqualTo(new Classification("POTHOLE", 0.4));
+                .isEqualTo(new Classification("POTHOLE", 0.4, Classification.ONNX_FALLBACK));
         assertThat(cascade(new Classification("POTHOLE", 0.4), broken).classify(photo).label()).isEqualTo("POTHOLE");
         assertThat(decided("onnx_fallback")).isEqualTo(2);
         assertThat(meters.get("classifier.ai.call").tag("outcome", "refused").timer().count()).isOne();

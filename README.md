@@ -468,6 +468,7 @@ O ONNX é rápido e de graça, mas só conhece o que viu no treino. Para os caso
 - **IA fora do ar não para nada.** Erro, recusa, resposta cortada ou demora acima de 20 s: vale a resposta do ONNX.
 - **Uma consulta por foto.** A API guarda o resultado da conferência feita no envio e só manda o relato para a fila quando ela não respondeu (worker fora, tempo esgotado ou a pessoa insistiu na categoria). Antes, toda foto passava duas vezes pelo classificador.
 - **Foto reduzida antes de sair:** no máximo 1280 px no lado maior, em JPEG, o que limita o custo por foto.
+- **Quem decidiu cada foto.** O worker devolve a origem junto com a categoria (`onnx`, `ai` ou `onnx_fallback`, quando a IA falhou), e a API grava em `report.classified_by`. O log do worker também diz, a cada foto: `Conferência no envio: POTHOLE (0,950) por ai`. Em "Meus relatos", o cidadão vê "Foto conferida pela IA" ou "pelo modelo do app".
 - **Custo e uso.** As métricas `classifier_decided_by_total{source}` (`onnx`, `ai`, `onnx_fallback`) e `classifier_ai_call_seconds{outcome}` mostram quantas fotos foram para a IA e quanto ela demorou. Antes de ligar, a métrica `classifier_confidence` do modo `onnx` já mostra a fração de fotos abaixo de 0,8, que é a fração que iria para a IA.
 - **Privacidade.** Com a IA ligada, as fotos que vão para ela saem do servidor para a Anthropic. Atualize a [página de privacidade](#privacidade-lgpd) e veja o item na [revisão jurídica](docs/revisao-juridica.md) antes de ligar.
 

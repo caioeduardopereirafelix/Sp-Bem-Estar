@@ -114,7 +114,7 @@ public class ClaudePhotoClassifier implements PhotoClassifier {
             if (!labels.contains(category) || confidence == null) {
                 throw new AiUnavailableException("invalid_answer", "Resposta fora do formato: " + text);
             }
-            return new Classification(category, confidence);
+            return new Classification(category, confidence, Classification.AI);
         } catch (JacksonException e) {
             throw new AiUnavailableException("invalid_answer", "Resposta que não é JSON: " + text);
         }

@@ -42,7 +42,7 @@ public class HttpPhotoPrecheck implements PhotoPrecheck {
             if (response == null || response.label() == null) {
                 throw new RestClientException("resposta sem categoria");
             }
-            return Optional.of(new Prediction(response.label(), response.confidence()));
+            return Optional.of(new Prediction(response.label(), response.confidence(), response.source()));
         } catch (RestClientException | IllegalArgumentException e) {
             meters.counter("spbemestar.reports.precheck", "outcome", "unavailable").increment();
             log.warn("Conferência da foto indisponível, o relato segue sem ela: {}", e.getMessage());
@@ -50,6 +50,6 @@ public class HttpPhotoPrecheck implements PhotoPrecheck {
         }
     }
 
-    record Response(String label, double confidence, String modelVersion) {
+    record Response(String label, double confidence, String modelVersion, String source) {
     }
 }

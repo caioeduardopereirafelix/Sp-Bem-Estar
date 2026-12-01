@@ -27,7 +27,8 @@ public class ClassificationResultListener {
         ReportClassifiedMessage result = parse(message);
         ClassificationStatus status;
         try {
-            status = classification.apply(result.reportId(), result.predictedCategory(), result.confidence());
+            status = classification.apply(result.reportId(), result.predictedCategory(), result.confidence(),
+                    result.source());
         } catch (ResourceNotFoundException e) {
             throw new AmqpRejectAndDontRequeueException(e.getMessage(), e);
         }

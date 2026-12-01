@@ -146,13 +146,13 @@ class DomainPersistenceTests {
         BigDecimal threshold = new BigDecimal("0.700");
 
         Report agreed = Report.of(issue, pothole, GeoPoints.of(LAT, LON), "p1", null, Instant.now());
-        agreed.applyClassification("POTHOLE", new BigDecimal("0.910"), threshold);
+        agreed.applyClassification("POTHOLE", new BigDecimal("0.910"), threshold, null);
 
         Report mismatch = Report.of(issue, pothole, GeoPoints.of(LAT, LON), "p2", null, Instant.now());
-        mismatch.applyClassification("TRASH", new BigDecimal("0.880"), threshold);
+        mismatch.applyClassification("TRASH", new BigDecimal("0.880"), threshold, null);
 
         Report unsure = Report.of(issue, pothole, GeoPoints.of(LAT, LON), "p3", null, Instant.now());
-        unsure.applyClassification("POTHOLE", new BigDecimal("0.400"), threshold);
+        unsure.applyClassification("POTHOLE", new BigDecimal("0.400"), threshold, null);
 
         assertThat(agreed.getClassificationStatus()).isEqualTo(ClassificationStatus.AGREED);
         assertThat(mismatch.getClassificationStatus()).isEqualTo(ClassificationStatus.MISMATCH);

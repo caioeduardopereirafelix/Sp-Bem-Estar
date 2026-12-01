@@ -8,6 +8,10 @@ public interface PhotoPrecheck {
 
     Optional<Prediction> classify(byte[] photo, String contentType);
 
-    record Prediction(String category, double confidence) {
+    record Prediction(String category, double confidence, String source) {
+
+        public Prediction(String category, double confidence) {
+            this(category, confidence, null);
+        }
     }
 }
