@@ -49,6 +49,7 @@ O mapa foi pensado primeiro para o celular: abre em tela cheia, já centralizado
 - Reportar um problema com foto, localização e categoria. Antes do relato, um pop-up explica para que serve a localização e leva ao pedido de permissão do aparelho; com a permissão, o ponto vem do GPS, e sem ela o ponto é escolhido no mapa. O marcador pode ser arrastado para corrigir
 - Ver no mapa onde a pessoa está, em tempo real: o mapa segue a seta até ela arrastá-lo, e o botão de centralizar volta a seguir. Com o GPS impreciso, aparece o círculo de precisão. Se a posição vier aproximada (mais de 100 m, como num computador sem GPS), o app convida a pessoa a tocar no mapa onde ela está
 - Visualizar no mapa os problemas relatados, filtrando por categoria, e quantas pessoas relataram cada um
+- **"Ainda está lá?":** no detalhe do chamado, quem está logado diz se o problema continua ou se já foi consertado. Cada pessoa tem um voto por chamado e pode mudá-lo. Com 3 confirmações de conserto (`app.community.fixed-confirmations`), e mais confirmações de conserto do que de "ainda está lá", o chamado vira `RESOLVED`, sai do mapa e aparece como fechado no Open311; um relato novo no mesmo ponto abre outro chamado
 - **Meus relatos:** ver os relatos enviados com a conta, em qualquer aparelho
 - **Foto recusada com o tipo certo sugerido:** antes de aceitar o relato, a API pergunta ao classificador o que ele vê na foto. Se ele vir, com confiança de 80% ou mais, outro tipo de problema, o envio volta com a sugestão ("A foto parece ser de lixo ou entulho, e não de buraco na rua"), e a pessoa envia com o tipo sugerido, troca a foto ou envia assim mesmo. Se ele não vir problema de rua nenhum, pede outra foto. Com o worker fora do ar, ou sem `CLASSIFIER_URL`, o relato é aceito como antes
 - **Conferência da foto na hora:** logo depois do envio, o app espera alguns segundos pelo classificador e diz se a foto confere com o tipo escolhido, se parece ser de outro tipo ou se não mostra um problema de rua. Sem resposta do classificador, o resultado aparece depois em "Meus relatos"
@@ -332,7 +333,8 @@ As migrations ficam em `src/main/resources/db/migration` e são aplicadas pelo F
 | `GET` | `/api/v1/reporters/me/reports?page=&size=` | Relatos do cidadão, com a conferência da foto (🔑 cidadão) |
 | `POST` | `/api/v1/reports` | Cria um relato (multipart: foto, lat, lon, categoria) (🔑 cidadão) |
 | `GET` | `/api/v1/issues?bbox=&category=&status=` | Chamados em GeoJSON para o mapa |
-| `GET` | `/api/v1/issues/{id}` | Detalhe e relatos do chamado |
+| `GET` | `/api/v1/issues/{id}` | Detalhe, relatos e confirmações da comunidade (`community`) |
+| `POST` | `/api/v1/issues/{id}/confirmations` | "Ainda está lá?": `{"stillThere": true}` ou `false`; um voto por pessoa, que pode ser trocado (🔑 cidadão) |
 | `POST` | `/api/v1/auth/code` | Manda um código de 6 números para o e-mail |
 | `POST` | `/api/v1/auth/verify` | Confirma o código e devolve o par de tokens do cidadão |
 | `GET` | `/api/v1/privacy` | Responsável pelos dados e contato do encarregado, para a página de privacidade |

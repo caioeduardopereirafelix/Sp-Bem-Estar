@@ -10,7 +10,7 @@ import {geolocationPermission, renderCategoryTiles, setReportMessage} from './re
 import {loadMyReports, setMyReportsMessage} from './mine.js';
 import './install.js';
 import {openLinkedIssue, openShortcut} from './links.js';
-import {resumePendingLogin} from './login.js';
+import {renderAccount, resumePendingLogin} from './login.js';
 
 async function loadCategories() {
     state.categories = await api('/categories');
@@ -25,6 +25,8 @@ map.on('autopanstart', () => {
 map.on('moveend', scheduleIssueLoad);
 
 map.whenReady(() => map.invalidateSize());
+
+renderAccount();
 
 showView('explore');
 

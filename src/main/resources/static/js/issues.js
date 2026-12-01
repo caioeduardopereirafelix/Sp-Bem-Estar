@@ -2,7 +2,9 @@ import {api, canHover, categoryIcon, escapeHtml, isDesktop, numberFormat, shortN
 import {issueLayer, map} from './mapview.js';
 import {showView} from './sheet.js';
 import {centerShowing, mapPadding, setFollow} from './location.js';
-import {markerSvg, peopleLabel, reportsLabel} from './ui.js';
+import {markerSvg, peopleLabel, reportsLabel, showToast} from './ui.js';
+import {citizenSignedIn, reporterFetch} from './reporter.js';
+import {openLogin} from './login.js';
 
 export function scheduleIssueLoad() {
     if (state.autoPanning) {
@@ -108,7 +110,7 @@ export function selectMarker(marker) {
 
 document.getElementById('issue-back').addEventListener('click', () => showView('explore'));
 
-async function showIssue(id, host) {
+async function showIssue(id, host, vote = null, note = null) {
     try {
         const issue = await api(`/issues/${id}`);
         const [hero, ...more] = issue.reports;
@@ -127,9 +129,76 @@ async function showIssue(id, host) {
                 <li>${escapeHtml(issue.neighborhood ?? 'Fora dos distritos importados')}, chamado #${issue.id}</li>
             </ul>
             ${photos ? `<div class="photos">${photos}</div>` : ''}
+            <section class="community" aria-label="Ainda está lá?">${communityHtml(issue.community, vote, note)}</section>
         </div>`);
+        bindCommunity(issue.id, host);
     } catch (error) {
         host.setContent(`<p class="message error">${escapeHtml(error.message)}</p>`);
+    }
+}
+
+function communityHtml(community, vote, note) {
+    if (community.resolved) {
+        return `<p class="community-done">Consertado: ${numberFormat.format(community.fixed)} ${community.fixed === 1
+            ? 'pessoa confirmou' : 'pessoas confirmaram'}.</p>`;
+    }
+    const seen = community.lastStillThereAt ? ` Alguém viu o problema ainda lá ${timeAgo(community.lastStillThereAt)}.` : '';
+    return `<h4>Ainda está lá?</h4>
+        <p class="hint">${community.fixed} de ${community.fixedNeeded} confirmações de que foi consertado.${seen}</p>
+        <div class="community-actions">
+            <button type="button" class="button" data-vote="still" aria-pressed="${vote === 'still'}">Ainda está lá</button>
+            <button type="button" class="button" data-vote="fixed" aria-pressed="${vote === 'fixed'}">Já consertaram</button>
+        </div>
+        <p class="message" aria-live="polite">${note ?? ''}</p>`;
+}
+
+function bindCommunity(issueId, host) {
+    const section = host.element()?.querySelector('.community');
+    section?.querySelectorAll('[data-vote]').forEach((button) => {
+        button.addEventListener('click', (event) => {
+            event.stopPropagation();
+            castVote(issueId, button.dataset.vote, host);
+        });
+    });
+}
+
+async function castVote(issueId, choice, host) {
+    if (!citizenSignedIn()) {
+        openLogin('Entre com o seu e-mail para dizer se o problema ainda está lá.');
+        return;
+    }
+    const section = host.element()?.querySelector('.community');
+    section?.querySelectorAll('[data-vote]').forEach((b) => {
+        b.disabled = true;
+    });
+    try {
+        const community = await reporterFetch(`/issues/${issueId}/confirmations`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({stillThere: choice === 'still'}),
+        });
+        if (community.resolved) {
+            host.close();
+            showToast('Obrigado! Com a sua confirmação, o problema foi marcado como consertado e saiu do mapa.');
+            await loadIssues();
+            return;
+        }
+        await showIssue(issueId, host, choice, choice === 'still'
+            ? 'Obrigado! O problema continua no mapa.'
+            : 'Obrigado! Quando mais pessoas confirmarem, ele sai do mapa.');
+    } catch (error) {
+        if (error.loginRequired) {
+            openLogin(error.message);
+            return;
+        }
+        section?.querySelectorAll('[data-vote]').forEach((b) => {
+            b.disabled = false;
+        });
+        const message = section?.querySelector('.message');
+        if (message) {
+            message.textContent = error.message;
+            message.className = 'message error';
+        }
     }
 }
 

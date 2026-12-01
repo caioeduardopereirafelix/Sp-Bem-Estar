@@ -26,16 +26,19 @@ export async function loadMyReports(append = false) {
     const result = await reporterFetch(`/reporters/me/reports?page=${myReports.page}&size=10`);
     myReports.items = append ? myReports.items.concat(result.items) : result.items;
     myReports.total = result.total;
-    list.innerHTML = myReports.items.map((item, index) => `<li><button type="button" class="track" data-index="${index}">
+    list.innerHTML = myReports.items.map((item, index) => `<li><button type="button" class="track" data-index="${index}"
+            ${item.issueStatus === 'RESOLVED' ? 'disabled' : ''}>
             <span class="track-head">
                 <span class="track-icon">${categoryIcon(item.category)}</span>
                 <span class="track-title">${escapeHtml(shortName(item.category, item.categoryName))}</span>
                 <span class="track-meta">Enviado ${timeAgo(item.sentAt)}</span>
             </span>
+            ${item.issueStatus === 'RESOLVED'
+                ? '<span class="track-done">Consertado, confirmado pela comunidade.</span>' : ''}
             ${['MISMATCH', 'LOW_CONFIDENCE'].includes(item.photoCheck?.status)
                 ? '<span class="track-check">A conferência automática não teve certeza de que a foto mostra este problema.</span>' : ''}
         </button></li>`).join('');
-    list.querySelectorAll('[data-index]').forEach((button) => {
+    list.querySelectorAll('[data-index]:not([disabled])').forEach((button) => {
         const item = myReports.items[Number(button.dataset.index)];
         button.addEventListener('click', () => focusIssue({id: item.issueId, latitude: item.latitude,
             longitude: item.longitude, category: item.category}));
