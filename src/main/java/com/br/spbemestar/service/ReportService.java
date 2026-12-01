@@ -2,12 +2,10 @@ package com.br.spbemestar.service;
 
 import com.br.spbemestar.config.PhotoPrecheckProperties;
 import com.br.spbemestar.exception.PhotoCategoryMismatchException;
-import com.br.spbemestar.exception.ReporterBlockedException;
 import com.br.spbemestar.exception.UnknownCategoryException;
 import com.br.spbemestar.model.Category;
 import com.br.spbemestar.model.Issue;
 import com.br.spbemestar.model.Report;
-import com.br.spbemestar.repository.BlockedReporterRepository;
 import com.br.spbemestar.repository.CategoryRepository;
 import com.br.spbemestar.repository.ReportRepository;
 import com.br.spbemestar.util.GeoPoints;
@@ -39,7 +37,6 @@ public class ReportService {
     private final PhotoPrecheck photoPrecheck;
     private final PhotoPrecheckProperties precheckProperties;
     private final ReporterHasher reporterHasher;
-    private final BlockedReporterRepository blockedReporters;
     private final TransactionTemplate transaction;
     private final MeterRegistry meters;
     private final Clock clock;
@@ -53,9 +50,6 @@ public class ReportService {
                                byte[] photo, boolean confirmCategory) {
         GeoPoints.of(latitude, longitude);
         String reporterHash = reporterHasher.reporterHash(reporterId);
-        if (blockedReporters.existsById(reporterHash)) {
-            throw new ReporterBlockedException();
-        }
         if (categories.findByCodeAndActiveTrue(categoryCode).isEmpty()) {
             throw new UnknownCategoryException(categoryCode);
         }

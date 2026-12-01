@@ -55,9 +55,6 @@ async function obtainReporterToken(forceRenew) {
             saveReporter({...payload, email: current.email});
             return payload.accessToken;
         }
-        if (response.status === 403) {
-            throw new Error(payload?.detail ?? 'Este autor foi bloqueado pela moderação.');
-        }
     }
     if (current?.email) {
         saveReporter(null);

@@ -60,15 +60,6 @@ groups:
           summary: "Mensagens paradas na {{ $labels.queue }}"
           description: "Há 15 minutos a fila tem {{ $value }} mensagem(ns). Elas não voltam sozinhas: veja o motivo no painel do RabbitMQ."
 
-      - alert: FilaDeModeracaoAcumulada
-        expr: spbemestar_moderation_pending > 50
-        for: 1h
-        labels:
-          severity: warning
-        annotations:
-          summary: "Mais de 50 relatos esperando moderação"
-          description: "{{ $value }} relatos na fila há mais de 1 hora."
-
   - name: classificador
     rules:
       - alert: ClassificadorRejeitando

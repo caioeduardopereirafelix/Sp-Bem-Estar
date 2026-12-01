@@ -4,7 +4,6 @@ import com.br.spbemestar.TestcontainersConfiguration;
 import com.br.spbemestar.config.RateLimitFilter;
 import com.br.spbemestar.config.RateLimitProperties;
 import com.br.spbemestar.config.RedisRateLimitStore;
-import com.br.spbemestar.observability.RecentErrors;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -66,21 +65,6 @@ class SharedStateTests {
         } finally {
             down.destroy();
         }
-    }
-
-    @Test
-    void recentErrorsFromEveryInstanceShowUpOnAnyOfThem() {
-        redis.delete("spbemestar:recent-errors");
-        RecentErrors first = new RecentErrors(Clock.systemUTC(), redis, new RedisAvailability(Clock.systemUTC()),
-                json);
-        RecentErrors second = new RecentErrors(Clock.systemUTC(), redis, new RedisAvailability(Clock.systemUTC()),
-                json);
-
-        first.record("GET", "/api/v1/a", new IllegalStateException("na primeira"), "trace-1");
-        second.record("POST", "/api/v1/b", new IllegalArgumentException("na segunda"), "trace-2");
-
-        assertThat(first.latest(10)).extracting(RecentErrors.Entry::path).containsExactly("/api/v1/b", "/api/v1/a");
-        assertThat(second.latest(1)).extracting(RecentErrors.Entry::traceId).containsExactly("trace-2");
     }
 
     private RateLimitFilter instance(RateLimitProperties properties, StringRedisTemplate template) {

@@ -11,6 +11,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 import java.time.Instant;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -37,7 +38,7 @@ public class CitizenAccount {
     private Instant lastLoginAt;
 
     private CitizenAccount(String email, UUID reporterId, Instant createdAt) {
-        this.email = AppUser.normalizeEmail(email);
+        this.email = normalizeEmail(email);
         this.reporterId = Objects.requireNonNull(reporterId);
         this.createdAt = Objects.requireNonNull(createdAt);
     }
@@ -48,5 +49,9 @@ public class CitizenAccount {
 
     public void loggedIn(Instant now) {
         this.lastLoginAt = Objects.requireNonNull(now);
+    }
+
+    public static String normalizeEmail(String email) {
+        return Objects.requireNonNull(email).strip().toLowerCase(Locale.ROOT);
     }
 }

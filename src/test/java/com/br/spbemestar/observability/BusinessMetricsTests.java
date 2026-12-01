@@ -2,12 +2,9 @@ package com.br.spbemestar.observability;
 
 import com.br.spbemestar.TestLogin;
 import com.br.spbemestar.TestMailbox;
-import com.br.spbemestar.TestOperators;
 import com.br.spbemestar.TestPhotos;
 import com.br.spbemestar.TestReporters;
 import com.br.spbemestar.TestcontainersConfiguration;
-import com.br.spbemestar.repository.AppUserRepository;
-import com.br.spbemestar.service.AuthService;
 import com.br.spbemestar.service.ClassificationService;
 import com.br.spbemestar.service.ReportService;
 import io.micrometer.core.instrument.Counter;
@@ -22,9 +19,7 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
-import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -40,8 +35,6 @@ class BusinessMetricsTests {
     @Autowired PrometheusMeterRegistry prometheus;
     @Autowired ReportService reportService;
     @Autowired ClassificationService classification;
-    @Autowired AuthService auth;
-    @Autowired AppUserRepository users;
 
     @Test
     void countsReportsAndTheirClassification() {
@@ -62,26 +55,24 @@ class BusinessMetricsTests {
         assertThat(prometheus.scrape()).contains(
                 "spbemestar_reporters_events_total{event=\"refresh_reused\"}",
                 "spbemestar_auth_logins_total{result=\"failure\"}",
-                "spbemestar_moderation_decisions_total{blockReporter=\"true\",decision=\"REJECTED\"}",
-                "spbemestar_issues_status_changes_total{to=\"RESOLVED\"}",
                 "spbemestar_reports_received_total{category=\"FLOODING\"}");
     }
 
     @Test
     void countsLoginsWithoutLoggingTheEmail(CapturedOutput output) {
-        TestOperators.bearer(auth, users);
+        String email = TestReporters.email();
         double failures = count("spbemestar.auth.logins", "result", "failure");
         double successes = count("spbemestar.auth.logins", "result", "success");
 
-        assertThat(TestLogin.requestCode(mvc, TestOperators.EMAIL)).hasStatus(HttpStatus.ACCEPTED);
-        String code = mailbox.code(TestOperators.EMAIL);
+        assertThat(TestLogin.requestCode(mvc, email)).hasStatus(HttpStatus.ACCEPTED);
+        String code = mailbox.code(email);
         String wrong = code.equals("000000") ? "111111" : "000000";
-        assertThat(TestLogin.verify(mvc, TestOperators.EMAIL, wrong)).hasStatus(HttpStatus.UNAUTHORIZED);
-        assertThat(TestLogin.verify(mvc, TestOperators.EMAIL, code)).hasStatusOk();
+        assertThat(TestLogin.verify(mvc, email, wrong)).hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(TestLogin.verify(mvc, email, code)).hasStatusOk();
 
         assertThat(count("spbemestar.auth.logins", "result", "failure")).isEqualTo(failures + 1);
         assertThat(count("spbemestar.auth.logins", "result", "success")).isEqualTo(successes + 1);
-        assertThat(output.getOut()).contains("Código de acesso recusado").doesNotContain(TestOperators.EMAIL)
+        assertThat(output.getOut()).contains("Código de acesso recusado").doesNotContain(email)
                 .doesNotContain(code);
     }
 

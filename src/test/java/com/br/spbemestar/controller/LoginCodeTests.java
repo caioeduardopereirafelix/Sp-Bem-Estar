@@ -2,14 +2,11 @@ package com.br.spbemestar.controller;
 
 import com.br.spbemestar.TestLogin;
 import com.br.spbemestar.TestMailbox;
-import com.br.spbemestar.TestOperators;
 import com.br.spbemestar.TestPhotos;
 import com.br.spbemestar.TestReporters;
 import com.br.spbemestar.TestcontainersConfiguration;
 import com.br.spbemestar.config.ReporterJwt;
-import com.br.spbemestar.repository.AppUserRepository;
 import com.br.spbemestar.repository.CitizenAccountRepository;
-import com.br.spbemestar.service.AuthService;
 import com.br.spbemestar.service.ReportService;
 import com.br.spbemestar.service.ReporterTokenService;
 import com.br.spbemestar.service.mail.EmailDeliveryException;
@@ -37,8 +34,6 @@ class LoginCodeTests {
 
     @Autowired MockMvcTester mvc;
     @Autowired TestMailbox mailbox;
-    @Autowired AuthService auth;
-    @Autowired AppUserRepository users;
     @Autowired CitizenAccountRepository citizens;
     @Autowired ReporterTokenService reporterTokens;
     @Autowired ReporterJwt reporterJwt;
@@ -46,40 +41,16 @@ class LoginCodeTests {
     @Autowired JdbcTemplate jdbc;
 
     @Test
-    void theSameLoginTellsStaffFromCitizens() throws Exception {
-        TestOperators.bearer(auth, users);
+    void theLoginGivesACitizenSession() throws Exception {
         String citizenEmail = TestReporters.email();
 
-        MvcTestResult staff = TestLogin.login(mvc, mailbox, TestOperators.EMAIL);
         MvcTestResult citizen = TestLogin.login(mvc, mailbox, citizenEmail);
 
-        assertThat(staff).hasStatusOk().bodyJson().extractingPath("$.role").isEqualTo("OPERATOR");
-        assertThat(staff).bodyJson().extractingPath("$.refreshToken").isNull();
-        assertThat(citizen).hasStatusOk().bodyJson().extractingPath("$.role").isEqualTo("CITIZEN");
-        assertThat(citizen).bodyJson().extractingPath("$.email").isEqualTo(citizenEmail);
+        assertThat(citizen).hasStatusOk().bodyJson().extractingPath("$.email").isEqualTo(citizenEmail);
         assertThat(citizen).bodyJson().extractingPath("$.refreshToken").isNotNull();
-
-        String staffToken = "Bearer " + JsonPath.read(staff.getResponse().getContentAsString(), "$.accessToken");
         String citizenToken = "Bearer " + JsonPath.read(citizen.getResponse().getContentAsString(), "$.accessToken");
-        assertThat(mvc.get().uri("/api/v1/issues/queue").header(HttpHeaders.AUTHORIZATION, staffToken).exchange())
-                .hasStatusOk();
-        assertThat(mvc.get().uri("/api/v1/issues/queue").header(HttpHeaders.AUTHORIZATION, citizenToken).exchange())
-                .hasStatus(HttpStatus.UNAUTHORIZED);
         assertThat(postReport(citizenToken, -27.40)).hasStatus(HttpStatus.CREATED);
-        assertThat(citizens.findByEmail(TestOperators.EMAIL)).isEmpty();
-    }
-
-    @Test
-    void theCodeRequestDoesNotRevealWhoIsStaff() {
-        TestOperators.bearer(auth, users);
-
-        MvcTestResult staff = TestLogin.requestCode(mvc, TestOperators.EMAIL);
-        MvcTestResult citizen = TestLogin.requestCode(mvc, TestReporters.email());
-
-        assertThat(staff).hasStatus(HttpStatus.ACCEPTED);
-        assertThat(citizen).hasStatus(HttpStatus.ACCEPTED);
-        assertThat(staff.getResponse().getContentAsByteArray().length)
-                .isEqualTo(citizen.getResponse().getContentAsByteArray().length);
+        assertThat(citizens.findByEmail(citizenEmail)).isPresent();
     }
 
     @Test
@@ -156,20 +127,6 @@ class LoginCodeTests {
                 String.class, email);
         assertThat(stored).hasSize(64).doesNotContain(code);
         assertThat(mailbox.last(email).orElseThrow().subject()).contains(code);
-    }
-
-    @Test
-    void aBlockedCitizenCannotComeBackWithTheSameEmail() throws Exception {
-        String email = TestReporters.email();
-        String token = "Bearer " + JsonPath.read(TestLogin.login(mvc, mailbox, email).getResponse().getContentAsString(),
-                "$.accessToken");
-        MvcTestResult report = postReport(token, -27.43);
-        Integer reportId = JsonPath.read(report.getResponse().getContentAsString(), "$.reportId");
-        TestOperators.bearer(auth, users);
-        reporterTokens.blockAuthorOf(reportId.longValue(), users.findByEmail(TestOperators.EMAIL).orElseThrow().getId());
-
-        assertThat(TestLogin.login(mvc, mailbox, email)).hasStatus(HttpStatus.FORBIDDEN)
-                .bodyJson().extractingPath("$.title").isEqualTo("Autor bloqueado");
     }
 
     @Test
