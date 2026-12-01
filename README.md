@@ -49,6 +49,8 @@ O mapa foi pensado primeiro para o celular: abre em tela cheia, já centralizado
 - Reportar um problema com foto, localização e categoria. Antes do relato, um pop-up explica para que serve a localização e leva ao pedido de permissão do aparelho; com a permissão, o ponto vem do GPS, e sem ela o ponto é escolhido no mapa. O marcador pode ser arrastado para corrigir
 - Ver no mapa onde a pessoa está, em tempo real: o mapa segue a seta até ela arrastá-lo, e o botão de centralizar volta a seguir. Com o GPS impreciso, aparece o círculo de precisão. Se a posição vier aproximada (mais de 100 m, como num computador sem GPS), o app convida a pessoa a tocar no mapa onde ela está
 - Visualizar no mapa os problemas relatados, filtrando por categoria, e quantas pessoas viram cada um
+- **Buscar endereço:** um campo "Buscar rua, bairro ou lugar" leva o mapa até o local. A API consulta o [Nominatim](https://nominatim.org) (OpenStreetMap) só dentro de São Paulo, guarda as respostas por 7 dias no Redis e respeita o limite de uma consulta por segundo do serviço público; o navegador não fala com o Nominatim, então o IP de quem busca não sai do servidor
+- **Primeiro uso guiado:** na primeira visita, três telas explicam como relatar, o "Ainda está lá?" e por que o app pede a localização. O pedido de localização do navegador só aparece depois delas
 - **"Ainda está lá?":** no detalhe do chamado, quem está logado diz se o problema continua ou se já foi consertado. Cada pessoa tem um voto por chamado e pode mudá-lo. Quem diz "ainda está lá" entra na contagem de pessoas que viram o problema ("7 pessoas viram este problema: 5 relataram com foto, 2 confirmaram"), sem contar duas vezes quem também relatou, e essa contagem sobe a prioridade. Com 3 confirmações de conserto (`app.community.fixed-confirmations`), e mais confirmações de conserto do que de "ainda está lá", o chamado vira `RESOLVED`, sai do mapa e aparece como fechado no Open311; um relato novo no mesmo ponto abre outro chamado
 - **Meus relatos:** ver os relatos enviados com a conta, em qualquer aparelho
 - **Foto recusada com o tipo certo sugerido:** antes de aceitar o relato, a API pergunta ao classificador o que ele vê na foto. Se ele vir, com confiança de 80% ou mais, outro tipo de problema, o envio volta com a sugestão ("A foto parece ser de lixo ou entulho, e não de buraco na rua"), e a pessoa envia com o tipo sugerido, troca a foto ou envia assim mesmo. Se ele não vir problema de rua nenhum, pede outra foto. Com o worker fora do ar, ou sem `CLASSIFIER_URL`, o relato é aceito como antes
@@ -236,6 +238,7 @@ Cada IP tem um **token bucket** por regra, guardado no Redis. A primeira regra q
 | `login-verify` | `POST /api/v1/auth/verify` | 20 a cada 15 minutos (cada código já aceita só 5 tentativas) |
 | `reporter-refresh` | `POST /api/v1/reporters/refresh` | 60 por hora |
 | `reports` | `POST /api/v1/reports` | 20 por hora |
+| `geocode` | `GET /api/v1/geocode` | 20 por minuto (cada busca nova vai ao Nominatim) |
 | `open311` | `GET /open311/**` | 60 por minuto (dados abertos, lidos por outros sistemas) |
 | `metrics` | `GET /actuator/prometheus` | 30 por minuto (um scrape a cada 15 s usa 4) |
 | `api` | demais rotas em `/api/**` | 300 por minuto |
@@ -341,6 +344,7 @@ As migrations ficam em `src/main/resources/db/migration` e são aplicadas pelo F
 | `GET` | `/api/v1/neighborhoods?city=` | Distritos em GeoJSON com os indicadores (para o mapa) |
 | `GET` | `/api/v1/neighborhoods/stats` | Indicadores por bairro (normalizados) |
 | `GET` | `/api/v1/categories` | Categorias ativas |
+| `GET` | `/api/v1/geocode?q=` | Busca de endereço em São Paulo (3 a 120 caracteres), com até 8 lugares |
 | `GET` | `/api/v1/photos/{id}` | Foto do relato |
 | `GET` | `/open311/v2/services.json` | Categorias no padrão Open311 |
 | `GET` | `/open311/v2/requests.json?service_code=&status=&start_date=&end_date=&service_request_id=` | Chamados no padrão Open311 |

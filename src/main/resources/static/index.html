@@ -72,6 +72,16 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
                 <span>Relatar um problema</span>
             </button>
+            <form class="search" id="search-form" role="search">
+                <label class="visually-hidden" for="search-input">Buscar rua, bairro ou lugar</label>
+                <input type="search" id="search-input" name="q" placeholder="Buscar rua, bairro ou lugar"
+                       autocomplete="street-address" minlength="3" maxlength="120" enterkeyhint="search">
+                <button type="submit" class="search-button" aria-label="Buscar">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+                </button>
+            </form>
+            <p class="message" id="search-message" aria-live="polite"></p>
+            <ul class="search-results" id="search-results" hidden></ul>
             <div class="chips" id="category-chips" role="group" aria-label="Filtrar por tipo de problema"></div>
 
             <h2 class="section-title" id="issue-count" aria-live="polite">Problemas nesta área</h2>
@@ -242,6 +252,36 @@
         </section>
     </div>
 </aside>
+
+<dialog class="onboarding" id="onboarding" aria-labelledby="onboarding-title">
+    <div class="onboarding-step" data-step="0">
+        <span class="onboarding-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        </span>
+        <h2 id="onboarding-title">Viu um problema na rua?</h2>
+        <p>Buraco, lixo, poste apagado: tire uma foto, marque o local e pronto. O relato aparece no mapa para todo mundo.</p>
+    </div>
+    <div class="onboarding-step" data-step="1" hidden>
+        <span class="onboarding-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.2A7 7 0 0 1 19 9.8C19 14.8 12 21 12 21z"/><circle cx="12" cy="10" r="2.5"/></svg>
+        </span>
+        <h2>O mapa é de todo mundo</h2>
+        <p>Veja o que já foi relatado perto de você. Passou por um problema? Diga se ele ainda está lá ou se já foi consertado.</p>
+    </div>
+    <div class="onboarding-step" data-step="2" hidden>
+        <span class="onboarding-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12 3l7 17-7-4-7 4z"/></svg>
+        </span>
+        <h2>Por que pedimos a sua localização</h2>
+        <p>Para centralizar o mapa em você e marcar o ponto do relato. A sua posição não sai do aparelho: só o ponto
+            do relato que você enviar.</p>
+    </div>
+    <ol class="onboarding-dots" aria-hidden="true"><li></li><li></li><li></li></ol>
+    <div class="onboarding-actions">
+        <button type="button" class="link-button" id="onboarding-skip">Pular</button>
+        <button type="button" class="cta" id="onboarding-next">Próximo</button>
+    </div>
+</dialog>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"
         integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g=="
