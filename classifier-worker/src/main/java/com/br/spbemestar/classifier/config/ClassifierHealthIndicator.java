@@ -12,6 +12,7 @@ public class ClassifierHealthIndicator implements HealthIndicator {
 
     private final OnnxPhotoClassifier classifier;
     private final ClassifierProperties properties;
+    private final AiClassifierProperties ai;
 
     @Override
     public Health health() {
@@ -20,6 +21,7 @@ public class ClassifierHealthIndicator implements HealthIndicator {
                 .withDetail("labels", classifier.labels().size())
                 .withDetail("inputSize", classifier.inputSize())
                 .withDetail("modelSha256", classifier.modelSha256())
+                .withDetail("provider", ai.provider().name().toLowerCase())
                 .build();
     }
 }
