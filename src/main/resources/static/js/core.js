@@ -2,21 +2,7 @@ export const API = '/api/v1';
 
 export const CITY = 'São Paulo';
 
-export const STATUS = {
-    OPEN: {label: 'Aberto', track: 'Recebido', color: '#c4361f', shape: 'circle'},
-    CONFIRMED: {label: 'Confirmado', track: 'Confirmado', color: '#a86400', shape: 'square'},
-    IN_PROGRESS: {label: 'Em andamento', track: 'Em andamento', color: '#6a3fb5', shape: 'diamond'},
-    RESOLVED: {label: 'Resolvido', track: 'Resolvido', color: '#1d7a3a', shape: 'triangle'},
-};
-
-export const TRACK = ['OPEN', 'CONFIRMED', 'IN_PROGRESS', 'RESOLVED'];
-
-export const TRANSITIONS = {
-    OPEN: ['CONFIRMED', 'IN_PROGRESS', 'RESOLVED'],
-    CONFIRMED: ['IN_PROGRESS', 'RESOLVED'],
-    IN_PROGRESS: ['RESOLVED'],
-    RESOLVED: [],
-};
+export const MARKER_COLOR = '#c4361f';
 
 const ICON_PATHS = {
     POTHOLE: '<path d="M3 18h18M6 6l-3 12M18 6l3 12"/><ellipse cx="12" cy="13.5" rx="4.5" ry="2"/><path d="M12 6v2"/>',
@@ -75,51 +61,15 @@ export function timeAgo(value) {
 }
 
 export const state = {categories: [], rateBreaks: [], pickedLocation: null, pickMarker: null, loadTimer: null,
-    session: loadSession(), reporter: null, markers: new Map(), userLocation: null,
-    filters: {category: '', status: ''}, report: {step: 'where', category: null}};
-
-function loadSession() {
-    try {
-        const session = JSON.parse(sessionStorage.getItem('operator') ?? 'null');
-        return session && new Date(session.expiresAt) > new Date() ? session : null;
-    } catch {
-        return null;
-    }
-}
-
-const sessionListeners = [];
-
-export function onSessionChange(listener) {
-    sessionListeners.push(listener);
-}
-
-export function saveSession(session) {
-    state.session = session;
-    try {
-        if (session) {
-            sessionStorage.setItem('operator', JSON.stringify(session));
-        } else {
-            sessionStorage.removeItem('operator');
-        }
-    } catch {
-    }
-    sessionListeners.forEach((listener) => listener());
-}
+    reporter: null, markers: new Map(), userLocation: null,
+    filters: {category: ''}, report: {step: 'where', category: null}};
 
 export const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g,
     (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 
 export async function api(path, options = {}) {
-    const headers = {...options.headers};
-    if (state.session) {
-        headers.Authorization = `Bearer ${state.session.accessToken}`;
-    }
-    const response = await fetch(API + path, {...options, headers});
+    const response = await fetch(API + path, options);
     const body = response.headers.get('content-type')?.includes('json') ? await response.json() : null;
-    if (response.status === 401 && state.session) {
-        saveSession(null);
-        throw new Error('Sua sessão terminou (venceu ou foi encerrada). Toque em Entrar, no alto do app, para entrar de novo.');
-    }
     if (!response.ok) {
         throw new Error(body?.detail || body?.title || `Erro ${response.status}`);
     }

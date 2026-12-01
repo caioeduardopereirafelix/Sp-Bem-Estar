@@ -5,7 +5,7 @@ import {loadMyReports, setMyReportsMessage} from './mine.js';
 
 export const panel = document.getElementById('panel');
 
-const VIEW_SIZES = {explore: 'peek', issue: 'half', report: 'half', sent: 'full', mine: 'full', more: 'full', operator: 'full',
+const VIEW_SIZES = {explore: 'peek', issue: 'half', report: 'half', sent: 'full', mine: 'full', more: 'full',
     login: 'full'};
 
 export function setSheet(size) {
@@ -13,18 +13,13 @@ export function setSheet(size) {
     document.body.dataset.sheet = size;
 }
 
-const CITIZEN_VIEWS = new Set(['explore', 'report', 'sent', 'mine', 'more', 'login']);
-
 export function showView(name) {
-    if (state.session && CITIZEN_VIEWS.has(name)) {
-        name = 'operator';
-    }
     document.querySelectorAll('[data-view]').forEach((view) => {
         view.hidden = view.dataset.view !== name;
     });
     document.querySelectorAll('.tab').forEach((tab) => {
         const current = tab.dataset.goto === name
-            || ((name === 'report' || name === 'issue') && tab.dataset.goto === (state.session ? 'operator' : 'explore'))
+            || ((name === 'report' || name === 'issue') && tab.dataset.goto === 'explore')
             || (name === 'sent' && tab.dataset.goto === 'mine')
             || (name === 'login' && tab.dataset.goto === 'more');
         tab.toggleAttribute('aria-current', current);
@@ -88,14 +83,6 @@ new ResizeObserver(() => {
 }).observe(panel);
 
 document.getElementById('menu-button').addEventListener('click', () => {
-    if (state.session) {
-        if (panel.dataset.current === 'operator' && panel.dataset.size === 'full') {
-            setSheet('peek');
-        } else {
-            showView('operator');
-        }
-        return;
-    }
     if (state.report.active) {
         resetReport();
     }

@@ -101,23 +101,12 @@ app:
   privacy:
     controller: ${PRIVACY_CONTROLLER:}
     contact: ${PRIVACY_CONTACT:}
-  push:
-    vapid-public-key: ${PUSH_VAPID_PUBLIC_KEY:}
-    vapid-private-key: ${PUSH_VAPID_PRIVATE_KEY:}
-    subject: ${PUSH_VAPID_SUBJECT:}
   reporter:
     hash-secret: ${REPORTER_HASH}
     access-token-ttl: 15m
     refresh-token-ttl: 90d
   security:
     jwt-secret: ${JWT_SECRET}
-    token-ttl: 8h
-    bootstrap-operator:
-      email: ${OPERATOR_EMAIL:}
-      name: ${OPERATOR_NAME:Operador}
-    bootstrap-ceo:
-      email: ${CEO_EMAIL:}
-      name: ${CEO_NAME:CEO}
   mail:
     brevo-api-key: ${BREVO_API_KEY:}
     from: ${MAIL_FROM:}

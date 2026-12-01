@@ -1,6 +1,6 @@
 # spbemestar — Zeladoria Urbana Colaborativa
 
-API para o cidadão reportar problemas urbanos — buracos, lixo descartado irregularmente, postes apagados, calçadas sem acessibilidade — com **deduplicação geoespacial**, **priorização por bairro** e **exportação no padrão Open311** para órgãos públicos.
+API para o cidadão reportar problemas urbanos — buracos, lixo descartado irregularmente, postes apagados, calçadas sem acessibilidade — com **deduplicação geoespacial**, **indicadores por bairro** e **dados abertos no padrão Open311**.
 
 > O cidadão fotografa o problema → a API registra a localização → relatos do mesmo ponto são agrupados em um único chamado → tudo aparece em um mapa com indicadores por bairro.
 
@@ -32,50 +32,36 @@ API para o cidadão reportar problemas urbanos — buracos, lixo descartado irre
 
 ## O problema
 
-Canais de zeladoria costumam receber o mesmo problema dezenas de vezes, sem localização precisa e sem nenhuma visão consolidada. O resultado é retrabalho para o órgão público e a sensação, para o cidadão, de que reportar não adianta.
+Canais de zeladoria costumam receber o mesmo problema dezenas de vezes, sem localização precisa e sem nenhuma visão consolidada. Um mapa público e colaborativo mostra a todos o que já foi relatado e onde os problemas se concentram.
 
 Este projeto ataca três pontos:
 
 1. **Duplicidade** — vários relatos do mesmo buraco viram **um único chamado**, com contador de relatos.
-2. **Priorização** — chamados são ordenados por severidade, volume e tempo em aberto, **normalizados pela população do bairro**.
+2. **Priorização** — chamados são ordenados por severidade, número de pessoas e tempo no mapa, e os bairros são comparados **por 10 mil habitantes**.
 3. **Integração** — os dados saem no padrão aberto **Open311**, consumível por sistemas de prefeituras.
 
 ## Funcionalidades
 
-O mapa foi pensado primeiro para o celular e funciona como um app de navegação: abre em tela cheia, com tema escuro, já centralizado em você (uma seta azul que acompanha a posição em tempo real e gira com o rumo ou com a bússola do aparelho), e com uma gaveta recolhida embaixo, onde ficam o botão de relatar e os filtros (no computador, um painel à esquerda). O mapa é vetorial (estilo Fiord do [OpenFreeMap](https://openfreemap.org), com dados do OpenStreetMap), desenhado pelo MapLibre dentro do Leaflet; sem WebGL, ficam os tiles do OpenStreetMap escurecidos. O relato é um passo a passo de três etapas (local, tipo com ícones, foto com prévia) e cada relato mostra a trilha **Recebido → Confirmado → Em andamento → Resolvido**, como o rastreio de uma encomenda. A fonte é a [Atkinson Hyperlegible](https://www.brailleinstitute.org/freefont/), desenhada para ser lida por qualquer pessoa, inclusive com baixa visão, e servida pela própria API (licença OFL em `static/fonts`). Todo mundo entra pelo mesmo botão **Entrar**, sempre à vista no alto do painel, com um código enviado por e-mail e sem senha: quem a prefeitura cadastrou na equipe ganha a aba **Prefeitura**, e qualquer outra pessoa entra como cidadão.
+O mapa foi pensado primeiro para o celular: abre em tela cheia, já centralizado em você (uma seta que acompanha a posição em tempo real e gira com o rumo ou com a bússola do aparelho), com uma gaveta embaixo, onde ficam o botão de relatar e os filtros (no computador, um painel à esquerda). O tema segue o do aparelho: claro, com o estilo Positron do [OpenFreeMap](https://openfreemap.org), ou escuro, com o Fiord, ambos com dados do OpenStreetMap e desenhados pelo MapLibre dentro do Leaflet; sem WebGL, ficam os tiles do OpenStreetMap. O relato é um passo a passo de três etapas (local, tipo com ícones, foto com prévia). A fonte é a [Atkinson Hyperlegible](https://www.brailleinstitute.org/freefont/), desenhada para ser lida por qualquer pessoa, inclusive com baixa visão, e servida pela própria API (licença OFL em `static/fonts`).
 
 **Cidadão**
 - Entrar com o e-mail, sem senha: chega um código de 6 números (pelo [Brevo](https://www.brevo.com)), e a sessão fica no aparelho por até 90 dias. Relatar exige entrar; ver o mapa, não. Os relatos aparecem em "Meus relatos" em qualquer aparelho em que a pessoa entrar
 - Reportar um problema com foto, localização e categoria. Antes do relato, um pop-up explica para que serve a localização e leva ao pedido de permissão do aparelho; com a permissão, o ponto vem do GPS, e sem ela o ponto é escolhido no mapa. O marcador pode ser arrastado para corrigir
-- Ver no mapa onde a pessoa está, em tempo real, como no Waze: o mapa segue a seta até ela arrastá-lo, e o botão de centralizar volta a seguir. Com o GPS impreciso, aparece o círculo de precisão. Se a posição vier aproximada (mais de 100 m, como num computador sem GPS), o app convida a pessoa a tocar no mapa onde ela está; o ponto marcado vale até o aparelho achar a posição com precisão
-- Visualizar no mapa os problemas abertos, filtrando por categoria e status
-- Acompanhar quantas pessoas reportaram o mesmo ponto e o histórico de status
-- **Meus relatos:** ver os relatos enviados deste navegador e o andamento de cada chamado, sem criar conta
-- **Foto recusada com o tipo certo sugerido:** antes de aceitar o relato, a API pergunta ao classificador o que ele vê na foto. Se ele vir, com confiança de 80% ou mais, outro tipo de problema, o envio volta com a sugestão ("A foto parece ser de lixo ou entulho, e não de buraco na rua"), e a pessoa envia com o tipo sugerido, troca a foto ou envia assim mesmo (aí o relato vai para a moderação). Se ele não vir problema de rua nenhum, pede outra foto. Com o worker fora do ar, ou sem `CLASSIFIER_URL`, o relato é aceito como antes
-- **Conferência da foto na hora:** logo depois do envio, o app espera alguns segundos pelo classificador e diz se a foto confere com o tipo escolhido, se parece ser de outro tipo ou se não mostra um problema de rua (nos dois últimos casos, a prefeitura confere na moderação). Sem resposta do classificador, avisa que a conferência continua e mostra o andamento em "Meus relatos"
-- Receber uma notificação push quando um chamado relatado for confirmado, entrar em andamento ou for resolvido, mesmo com o mapa fechado
-- **Instalar como app (PWA):** ícone na tela de início, abre em tela cheia e, no iPhone (iOS 16.4 ou mais novo), recebe as notificações, que lá só funcionam com o app instalado. Em **Mais › Instalar o app**, o Android e o computador mostram o botão do navegador; o iPhone mostra o passo a passo pelo Compartilhar do Safari. Segurar o ícone mostra os atalhos "Relatar um problema" e "Meus relatos". Sem internet, o app abre uma tela que explica o que houve, em vez do erro do navegador; o mapa e os relatos não ficam guardados no aparelho, para nunca mostrar dados velhos
-- Ver o **antes e depois**: quando a equipe resolve com uma foto do conserto, o pop-up mostra a foto do relato ao lado da do conserto, com a nota do que foi feito, e "Meus relatos" também
+- Ver no mapa onde a pessoa está, em tempo real: o mapa segue a seta até ela arrastá-lo, e o botão de centralizar volta a seguir. Com o GPS impreciso, aparece o círculo de precisão. Se a posição vier aproximada (mais de 100 m, como num computador sem GPS), o app convida a pessoa a tocar no mapa onde ela está
+- Visualizar no mapa os problemas relatados, filtrando por categoria, e quantas pessoas relataram cada um
+- **Meus relatos:** ver os relatos enviados com a conta, em qualquer aparelho
+- **Foto recusada com o tipo certo sugerido:** antes de aceitar o relato, a API pergunta ao classificador o que ele vê na foto. Se ele vir, com confiança de 80% ou mais, outro tipo de problema, o envio volta com a sugestão ("A foto parece ser de lixo ou entulho, e não de buraco na rua"), e a pessoa envia com o tipo sugerido, troca a foto ou envia assim mesmo. Se ele não vir problema de rua nenhum, pede outra foto. Com o worker fora do ar, ou sem `CLASSIFIER_URL`, o relato é aceito como antes
+- **Conferência da foto na hora:** logo depois do envio, o app espera alguns segundos pelo classificador e diz se a foto confere com o tipo escolhido, se parece ser de outro tipo ou se não mostra um problema de rua. Sem resposta do classificador, o resultado aparece depois em "Meus relatos"
+- **Instalar como app (PWA):** ícone na tela de início e tela cheia. Em **Mais › Instalar o app**, o Android e o computador mostram o botão do navegador; o iPhone mostra o passo a passo pelo Compartilhar do Safari. Segurar o ícone mostra os atalhos "Relatar um problema" e "Meus relatos". Sem internet, o app abre uma tela que explica o que houve, em vez do erro do navegador
+- Ranking de bairros por problemas a cada 10 mil habitantes, com o mapa colorido por distrito
 - Termos de uso (`/termos.html`) e política de privacidade (`/privacidade.html`), com o responsável e o contato do encarregado vindos da configuração
-- Para o operador logado, o histórico mostra quem fez cada mudança de status (o mapa público mostra o histórico sem nomes)
-
-**Órgão público**
-- Quem é da equipe entra e vê só a área da prefeitura: as abas do cidadão (Mapa com o relatar, Meus relatos e Mais) somem, e o mapa fica ao fundo para abrir os chamados da fila
-- Ranking de bairros por problemas a cada 10 mil habitantes
-- Fila de atendimento: chamados em aberto do mais urgente para o menos, com filtro por categoria, status e bairro
-- Resolver com foto e nota: ao marcar um chamado como resolvido, o operador pode anexar a foto do conserto (sem EXIF, como as dos relatos) e uma nota de até 500 caracteres, que vão para o mapa e para o aviso de quem relatou
-- Planilha dos chamados (CSV) para o sistema de atendimento do órgão e relatórios, filtrando por tipo, situação e período. Abre direto no Excel em português (UTF-8 com BOM, `;` e vírgula decimal), não leva nenhum dado de quem relatou, protege contra fórmulas injetadas pela nota e cada exportação fica no log com o operador que a fez
-- Equipe: o administrador cadastra, desativa e reativa operadores pelo e-mail; ninguém tem senha, todos entram com o código que chega no e-mail cadastrado
-- Fila de moderação: relatos em que o classificador discordou da categoria ou teve pouca confiança; o operador aprova, rejeita ou rejeita e bloqueia o autor
-- Atualização de status: `OPEN → CONFIRMED → IN_PROGRESS → RESOLVED`
-- Exportação no padrão Open311 GeoReport v2
 
 **Plataforma**
 - Classificação automática da foto por modelo de visão computacional (assíncrona)
 - Remoção de metadados EXIF e anonimização do autor (LGPD)
+- Dados abertos no padrão Open311 GeoReport v2
 - Rate limit por IP contra spam e força bruta no login
 - Métricas expostas para Prometheus
-- **Painel do CEO** (`/ceo`), fora da área da prefeitura e só para a conta do CEO: relatos de hoje, 7 e 30 dias, com o gráfico dos últimos 14 dias; pessoas que relataram, chamados abertos e resolvidos, tempo mediano até resolver, moderação, conferência das fotos e os tipos e distritos com mais chamados; a saúde de cada parte (banco, fotos, filas, outbox, disco, worker e DLQs), memória e processador; a atividade desde a subida (requisições, erros 4xx e 5xx, logins errados, bloqueios do rate limit) e os últimos erros inesperados com o código de rastreio. Atualiza sozinho a cada minuto enquanto está na tela
 
 ## Arquitetura
 
@@ -90,7 +76,7 @@ flowchart LR
     MQ --> W[Worker Java + YOLO/ONNX]
     W -->|resultado| MQ
     MQ -->|listener| API
-    GOV[Órgão público] -->|Open311| API
+    GOV[Outros sistemas] -->|Open311| API
 ```
 
 **Fluxo de um relato**
@@ -100,7 +86,7 @@ flowchart LR
 3. A deduplicação procura um chamado aberto da mesma categoria dentro do raio configurado. Se existir, o relato é anexado e o contador sobe; se não, um novo chamado é criado.
 4. Na mesma transação, um evento `ReportCreated` é gravado na tabela de outbox.
 5. O publisher envia o evento ao RabbitMQ; o worker lê a foto no GridFS, classifica a imagem e publica o resultado (`ReportClassified`).
-6. A API grava o resultado no relato. Se a categoria prevista divergir da informada (`MISMATCH`) ou a confiança for baixa (`LOW_CONFIDENCE`), o relato fica marcado para moderação.
+6. A API grava o resultado no relato: `AGREED`, `MISMATCH` (a categoria prevista diverge da informada) ou `LOW_CONFIDENCE`. Relatos marcados não contam como relato aprovado no Open311.
 
 A API **nunca espera o modelo**: a classificação é uma validação posterior, não uma etapa bloqueante.
 
@@ -139,7 +125,7 @@ Bairros com mais usuários de smartphone reportam mais — o que não significa 
 score = peso_severidade × ln(1 + pessoas) × (1 + dias_em_aberto / 30)
 ```
 
-- **Pessoas, não relatos:** contam os autores distintos dos relatos (pelo `reporter_hash`), sem os rejeitados pela moderação. Quem reporta o mesmo buraco cinco vezes conta uma, então insistir não fura a fila. Relatos anteriores à identidade anônima não têm autor e contam um cada.
+- **Pessoas, não relatos:** contam os autores distintos dos relatos (pelo `reporter_hash`), sem os rejeitados. Quem reporta o mesmo buraco cinco vezes conta uma, então insistir não fura a fila. Relatos anteriores à identidade anônima não têm autor e contam um cada.
 - **O `ln`** reduz o efeito de volume bruto.
 - **O fator de idade** impede que chamados antigos sejam esquecidos.
 - **Indicadores de bairro** são apresentados **por 10 mil habitantes** (dados do IBGE).
@@ -177,14 +163,13 @@ Com 20 mil chamados e 40 mil relatos no banco, medimos cada rota (200 chamadas d
 | Rota | Antes (p50 / p95) | Depois (p50 / p95) | O que mudou |
 |---|---|---|---|
 | Distritos no mapa (`/api/v1/neighborhoods`) | 176 / 221 ms | 17 / 28 ms | contorno simplificado dos distritos no Redis por 1 dia; os números continuam ao vivo |
-| Painel do CEO | 136 / 200 ms | 4 / 9 ms | resposta inteira no Redis por 15 s |
 | Chamados no mapa, cidade toda | 99 / 123 ms | 16 / 24 ms | consulta corrigida, sem cache |
 | Open311 `requests.json` | 32 / 46 ms | 8 / 13 ms | resposta no Redis por 60 s, o mesmo `max-age` que ela já anunciava |
-| Bairro no mapa, detalhe, categorias, ranking, fila | 2 a 21 ms | iguais | ficam sem cache: já são rápidas, ou precisam estar sempre frescas |
+| Bairro no mapa, detalhe, categorias, ranking | 2 a 21 ms | iguais | ficam sem cache: já são rápidas, ou precisam estar sempre frescas |
 
 - **O mapa não precisava de cache.** O PostgreSQL usava um plano genérico para a consulta com parâmetros: lia pelo índice geográfico todos os chamados abertos da área e fazia o teste de interseção em `geography`, caro, em cada um antes de ordenar. Na cidade toda eram 100 ms, para 10 ou para 1000 resultados. Agora o filtro é o retângulo da tela em coordenadas planas (`location::geometry && envelope`, com o índice da `V15`), que é exatamente o que o mapa mostra, e só os 500 primeiros buscam categoria e distrito. Os resultados são os mesmos nas áreas testadas. Cache aqui teria pouco acerto: cada pessoa vê um retângulo diferente.
-- **Nada velho na tela de quem relata.** Só vai para o cache o que não muda (o contorno dos distritos, que a importação limpa ao terminar) ou o que já admite alguns segundos de atraso (painel do CEO e Open311). Fila, moderação, detalhe e "Meus relatos" vêm sempre do banco.
-- **Sem Redis, a API continua.** Um erro do Redis faz a requisição ir ao banco, e a API para de tentá-lo por 30 s, para não pagar a espera em toda chamada; o tempo volta ao de antes do cache. O health `cache` fica `DEGRADED` (ainda 200, o contêiner não é derrubado) e aparece no painel do CEO como "Cache (Redis)".
+- **Nada velho na tela de quem relata.** Só vai para o cache o que não muda (o contorno dos distritos, que a importação limpa ao terminar) ou o que já admite alguns segundos de atraso (Open311). O detalhe e "Meus relatos" vêm sempre do banco.
+- **Sem Redis, a API continua.** Um erro do Redis faz a requisição ir ao banco, e a API para de tentá-lo por 30 s, para não pagar a espera em toda chamada; o tempo volta ao de antes do cache. O health `cache` fica `DEGRADED` (ainda 200, o contêiner não é derrubado).
 - **Métrica** `spbemestar_cache_total{cache, result}`: `hit`, `miss`, `error` e `bypass` por cache.
 - **Redis só de cache:** 64 MB, descartando o menos usado, sem gravar em disco. No servidor fica na rede interna e com senha (`REDIS_PASSWORD`, gerada pelo `init-env.sh`).
 
@@ -196,47 +181,29 @@ Os chamados também saem no **Open311 GeoReport v2**, padrão aberto adotado por
 | `service_code`, `service_name` | a categoria (ex.: `POTHOLE`, "Buraco na via") |
 | `group`, `keywords` | o grupo do tipo de problema (ex.: "Vias e calçadas", "Drenagem e saneamento") e as palavras de busca, em `services.json` |
 | `service_request_id` | o número do chamado |
-| `status` | `open` para aberto, confirmado e em andamento; `closed` para resolvido. Descartados pela moderação não aparecem |
+| `status` | `open` para aberto, confirmado e em andamento; `closed` para resolvido. Descartados não aparecem |
 | `status_notes` | a situação em português e, se resolvido, a nota do conserto |
 | `requested_datetime`, `updated_datetime` | o primeiro relato e a última mudança (relato novo, status ou resolução), em ISO 8601 com o fuso de São Paulo |
 | `lat`, `long`, `address` | o ponto do chamado e o distrito |
 | `description` | quantas pessoas relataram |
 | `agency_responsible` | o órgão responsável (`PRIVACY_CONTROLLER`) |
-| `media_url` | a foto do conserto ou, sem ela, a do primeiro relato aprovado; foto em moderação não sai |
+| `media_url` | a foto do conserto ou, sem ela, a do primeiro relato aprovado; foto marcada pelo classificador não sai |
 
 - **Filtros de `requests.json`:** `service_code`, `status` (`open`, `closed` ou os dois), `start_date` e `end_date` (ISO 8601 ou só a data) e `service_request_id` (vários, separados por vírgula). Sem datas, vêm os últimos 90 dias; no máximo 1000 chamados, do mais novo para o mais antigo. `jurisdiction_id` é aceito e ignorado, porque há uma só.
-- **Nada de quem relatou:** nem e-mail, nem identificador, nem relatos rejeitados, como na planilha.
+- **Nada de quem relatou:** nem e-mail, nem identificador, nem relatos rejeitados.
 - **Para outros sites:** CORS liberado só para `GET`, com a pré-verificação (`OPTIONS`) respondida, e `Cache-Control: max-age=60`. Há uma regra própria no rate limit (60 por minuto por IP).
 - **Erros no formato do padrão**, `[{"code": 400, "description": "..."}]`, em todo o `/open311`: parâmetro inválido (400), chamado ou rota que não existe (404), `.xml` em vez de `.json` (400), outro método além de `GET` (405, só leitura) e excesso de requisições (429, com `Retry-After`).
 
 ### Login por código enviado por e-mail
-Cidadão, equipe da prefeitura e CEO entram do mesmo jeito, sem senha: `POST /api/v1/auth/code` com o e-mail manda um código de 6 números, e `POST /api/v1/auth/verify` com o e-mail e o código devolve o acesso. **Quem entrou é decidido pelo e-mail**: o cadastrado na equipe pelo administrador entra como `OPERATOR` ou `ADMIN` (ou `CEO`), e recebe um **JWT** assinado pela própria API (HS256, 8 h); qualquer outro e-mail entra como `CITIZEN` e recebe o par de tokens do [cidadão](#identidade-do-cidadão). O `role` da resposta diz qual dos dois, e o mapa leva cada um ao lugar certo.
+O cidadão entra sem senha: `POST /api/v1/auth/code` com o e-mail manda um código de 6 números, e `POST /api/v1/auth/verify` com o e-mail e o código devolve o par de tokens do [cidadão](#identidade-do-cidadão).
 
 - **O código vale pouco:** 10 minutos e 5 tentativas; um código novo invalida os anteriores; no máximo um por minuto e 5 por hora para o mesmo e-mail (`app.login.*`). Adivinhar um código de 6 números leva, em média, milhares de horas.
 - **No banco, só o hash:** o código fica como HMAC-SHA256 do e-mail e do código, com uma chave derivada do `JWT_SECRET`, e é comparado em tempo constante. Quem lê o banco não entra no lugar de ninguém. Os códigos vencidos são apagados depois de um dia.
-- **O pedido não revela quem é da equipe:** a resposta do `code` é a mesma para qualquer e-mail; só depois de confirmar o código se sabe quem entrou. Os logs não trazem o e-mail nem o código.
+- **Os logs não trazem o e-mail nem o código.**
 - **E-mail que não saiu não conta:** se o Brevo recusar o envio, o código não fica valendo nem gasta o limite, e a pessoa pede de novo (resposta 503).
 - **Sem sessão no servidor:** cada requisição traz o token, então a API escala horizontalmente sem estado compartilhado, e sem cookies não há CSRF a proteger.
 - **Rotas novas nascem protegidas:** a configuração lista o que é público e exige login para todo o resto.
 - **Erros 401 e 403** saem no mesmo formato `ProblemDetail` das demais respostas de erro.
-- **Administrador e operadores.** O primeiro usuário (criado pelo `OPERATOR_EMAIL`) é **administrador**: além de tudo o que o operador faz, ele cadastra, desativa e reativa a equipe em `/api/v1/operators` ou pela aba **Prefeitura › Equipe** do mapa, só com nome, e-mail e papel. Ninguém é apagado, para o histórico continuar dizendo quem mudou cada status. O administrador não pode desativar a si mesmo, então sempre sobra um ativo.
-- **CEO.** A conta do dono do produto, criada na subida por `CEO_EMAIL`, abre só o painel em `/ceo`. Ela não mexe em chamados, na moderação nem na equipe, e fica fora da equipe do órgão: o administrador da prefeitura não a vê na lista, não a desativa e não cria outra. O painel recusa a equipe da prefeitura, administrador incluído (403). Se o CEO entrar pelo mapa, vai direto para o painel.
-- **Revogação apesar do JWT.** Um JWT vale até vencer, mas a cada requisição a API confere se o usuário continua ativo e se o token foi emitido depois da desativação (`tokens_valid_after`). Quem é desativado perde o acesso na hora, e o código confirmado depois disso recebe 403. A conferência é uma consulta por chave primária, só nas rotas do operador.
-
-### Filas do operador
-**Atendimento** (`GET /api/v1/issues/queue`): chamados abertos, confirmados e em andamento, ordenados pelo `priority_score` e, no empate, pelo mais antigo. Cada item diz quantos relatos do chamado esperam moderação. Na área do operador do mapa, clicar num item leva até o chamado e abre o popup com as ações.
-
-**Moderação** (`GET /api/v1/moderation/reports`): relatos que o classificador marcou como `MISMATCH` (a foto parece de outra categoria) ou `LOW_CONFIDENCE`, do mais antigo para o mais novo. A decisão vai em `POST /api/v1/moderation/reports/{id}`:
-
-| Decisão | Efeito |
-|---|---|
-| `APPROVED` | o relato continua contando e sai da fila |
-| `REJECTED` | o relato deixa de contar, a prioridade do chamado é recalculada e a foto é apagada do GridFS |
-| `REJECTED` + `blockReporter` | o mesmo, e o autor é bloqueado (veja a seção seguinte) |
-
-- **Chamado sem relatos válidos é descartado.** Se o relato rejeitado era o único, o chamado vai para `DISCARDED`, com registro no histórico. Ele some do mapa, da fila e dos indicadores por bairro, e um relato novo no mesmo ponto abre outro chamado. Só a moderação leva a esse status, e nenhuma transição sai dele. Marcar como "resolvido" inflaria a taxa de resolução.
-- **A foto rejeitada é apagada.** Spam pode trazer uma imagem ofensiva, e a foto deixa de ser servida. Ela só é apagada depois que a decisão é gravada, porque o GridFS não participa da transação. Quem já abriu a foto pode tê-la em cache no navegador.
-- **Uma decisão por relato.** O relato fica travado durante a decisão, e decidir de novo recebe 409; dois operadores não descontam o mesmo chamado duas vezes.
 
 ### Identidade do cidadão
 Para enviar um relato, o cidadão entra com o e-mail (veja o [login por código](#login-por-código-enviado-por-e-mail)). O e-mail fica só na tabela `citizen_account`, ligado a um `reporter_id` aleatório; é esse id, e não o e-mail, que assina os relatos. O mapa guarda o par de tokens no navegador.
@@ -249,26 +216,13 @@ Para enviar um relato, o cidadão entra com o e-mail (veja o [login por código]
 - **Relatar exige o e-mail confirmado.** O relato confere se o `reporter_id` do token tem conta; um token da identidade anônima de antes do login recebe 403 com `loginRequired`, e o mapa abre a tela de entrar com o relato guardado.
 - **Os relatos de antes passam para a conta.** No primeiro login de um e-mail, o mapa envia o token da identidade anônima que o navegador já tinha, e ela vira a da conta: o que foi relatado antes aparece em "Meus relatos".
 - **O mesmo e-mail é a mesma pessoa em qualquer aparelho:** entrar de novo, em outro celular, devolve o mesmo `reporter_id`.
-- **JWT curto porque JWT não se revoga.** Quem é bloqueado perde o acesso na hora, porque cada relato confere a lista de bloqueio; e no máximo em 15 minutos o token vence.
+- **JWT curto porque JWT não se revoga:** no máximo em 15 minutos o token vence.
 - **Rotação do refresh token.** Cada renovação (`POST /api/v1/reporters/refresh`) devolve um par novo e invalida o anterior. Se um refresh token já trocado aparecer de novo, alguém o copiou, e todos os tokens daquele cidadão são revogados.
-- **Chave e `aud` próprios.** O token do cidadão é assinado com uma chave derivada do `JWT_SECRET`, diferente da do operador, e não tem papéis. Ele não abre rotas de operador, e o token do operador não envia relatos, mesmo que uma regra de autorização seja configurada errado.
-- **Bloqueio pela moderação.** `POST /api/v1/reports/{id}/block-reporter` (operador) bloqueia quem enviou aquele relato: novos relatos, renovações e novos logins com o mesmo e-mail são recusados. Para voltar, a pessoa precisaria de outro e-mail e de confirmá-lo.
-- **A equipe não vê o e-mail de quem relatou.** O relato guarda só o `reporter_hash`, um HMAC do `reporter_id` com a chave `REPORTER_HASH`, que não fica no banco. A fila, a moderação, a planilha e o mapa não têm o e-mail; quem tem o banco vê que dois relatos são da mesma pessoa, mas não consegue ligá-los ao e-mail sem a chave.
+- **Chave e `aud` próprios.** O token do cidadão é assinado com uma chave derivada do `JWT_SECRET` e tem `aud` próprio; um token assinado com outra chave ou para outro destino é recusado.
+- **O e-mail não aparece nos relatos.** O relato guarda só o `reporter_hash`, um HMAC do `reporter_id` com a chave `REPORTER_HASH`, que não fica no banco. O mapa e o Open311 não têm o e-mail; quem tem o banco vê que dois relatos são da mesma pessoa, mas não consegue ligá-los ao e-mail sem a chave.
 
-### Meus relatos e avisos por push
-O cidadão acompanha os próprios relatos em `GET /api/v1/reporters/me/reports`, com o token do login. A lista vem do `reporter_hash`, então mostra o que foi enviado com aquela conta, em qualquer aparelho. O histórico vem sem o nome do operador. Ao sair da conta (Mais › Sua conta › Sair), o mapa cancela os avisos daquele aparelho.
-
-Os avisos usam **Web Push com VAPID**, o padrão dos navegadores (Chrome, Firefox, Edge e Safari; no iPhone, com o site adicionado à tela de início):
-
-1. O mapa registra um service worker (`sw.js`) e, depois do primeiro relato, oferece "Avisar quando o status mudar". O navegador cria a inscrição no serviço de push dele (Google, Mozilla, Apple) e o mapa a envia para `PUT /api/v1/reporters/me/push-subscription`.
-2. A mudança de status já gera um evento na outbox. Uma fila nova, `issue.status.notification`, entrega esse evento a um listener da própria API, fora da requisição do operador: um serviço de push lento não atrasa quem muda o status.
-3. A API cifra a mensagem para aquele navegador (RFC 8291) e assina o pedido com a chave VAPID (RFC 8292), tudo com o JDK e a biblioteca de JWT que o Spring Security já traz. O serviço de push só repassa bytes que não consegue ler.
-4. Avisos vão para `CONFIRMED`, `IN_PROGRESS` e `RESOLVED`, só para autores de relatos que contam no chamado (rejeitados e autores bloqueados ficam de fora). Uma inscrição que o serviço de push dá como vencida (404 ou 410) é apagada.
-
-Cuidados:
-- **O endpoint vem do navegador**, e a API faz um POST nele. Sem controle, isso seria um SSRF: dava para apontar para a rede interna. Só são aceitos endpoints `https` dos serviços de push conhecidos (`app.push.allowed-hosts`), e redirecionamentos não são seguidos.
-- **O mesmo navegador é uma inscrição só.** Inscrever de novo o mesmo endpoint (por exemplo, depois que a identidade foi trocada) move a inscrição para a identidade atual. Cada cidadão tem no máximo 5 navegadores; o mais antigo sai.
-- **Sem as chaves, o recurso fica desligado:** `GET /api/v1/reporters/push/config` responde `enabled: false` e o mapa não oferece a opção. Gere o par com `node scripts/generate-vapid-keys.mjs`; a API não sobe com um par que não confere.
+### Meus relatos
+O cidadão vê os próprios relatos em `GET /api/v1/reporters/me/reports`, com o token do login. A lista vem do `reporter_hash`, então mostra o que foi enviado com aquela conta, em qualquer aparelho, com o resultado da conferência da foto.
 
 O que o login **não** faz: ele prova que a pessoa tem acesso ao e-mail, não quem ela é. Quem cria outro e-mail consegue outra conta; para "uma pessoa, uma conta" seria preciso um login como o gov.br.
 
@@ -320,7 +274,6 @@ erDiagram
     NEIGHBORHOOD ||--o{ ISSUE : contém
     CATEGORY ||--o{ ISSUE : classifica
     ISSUE ||--o{ REPORT : agrupa
-    ISSUE ||--o{ ISSUE_STATUS_HISTORY : registra
 
     NEIGHBORHOOD {
         bigint id
@@ -347,11 +300,6 @@ erDiagram
         text photo_id "GridFS"
         text reporter_hash
         text classification_status
-    }
-    ISSUE_STATUS_HISTORY {
-        text from_status
-        text to_status
-        timestamptz changed_at
     }
 ```
 
@@ -381,27 +329,13 @@ As migrations ficam em `src/main/resources/db/migration` e são aplicadas pelo F
 | Método | Rota | Descrição |
 |---|---|---|
 | `POST` | `/api/v1/reporters/refresh` | Troca o refresh token por um par novo |
-| `GET` | `/api/v1/reporters/me/reports?page=&size=` | Relatos do cidadão com o andamento de cada chamado (🔑 cidadão) |
-| `GET` | `/api/v1/reporters/push/config` | Se o push está ligado e a chave VAPID para a inscrição |
-| `PUT` | `/api/v1/reporters/me/push-subscription` | Inscreve o navegador nos avisos de mudança de status (🔑 cidadão) |
-| `DELETE` | `/api/v1/reporters/me/push-subscription` | Cancela a inscrição deste navegador (🔑 cidadão) |
+| `GET` | `/api/v1/reporters/me/reports?page=&size=` | Relatos do cidadão, com a conferência da foto (🔑 cidadão) |
 | `POST` | `/api/v1/reports` | Cria um relato (multipart: foto, lat, lon, categoria) (🔑 cidadão) |
-| `POST` | `/api/v1/reports/{id}/block-reporter` | Bloqueia o autor do relato (🔒 operador) |
-| `GET` | `/api/v1/issues/queue?status=&category=&neighborhoodId=&page=&size=` | Fila de atendimento por prioridade (🔒 operador) |
-| `GET` | `/api/v1/moderation/reports?page=&size=` | Relatos marcados pelo classificador, esperando decisão (🔒 operador) |
-| `POST` | `/api/v1/moderation/reports/{id}` | Aprova ou rejeita um relato (`decision`, `blockReporter`) (🔒 operador) |
 | `GET` | `/api/v1/issues?bbox=&category=&status=` | Chamados em GeoJSON para o mapa |
-| `GET` | `/api/v1/issues/{id}` | Detalhe, relatos e histórico |
-| `POST` | `/api/v1/auth/code` | Manda um código de 6 números para o e-mail (cidadão, equipe ou CEO) |
-| `POST` | `/api/v1/auth/verify` | Confirma o código; o `role` diz quem entrou: `CITIZEN` (par de tokens do cidadão), `OPERATOR`, `ADMIN` ou `CEO` (JWT da equipe) |
-| `GET` | `/api/v1/operators` | Equipe do órgão público (🔒 administrador) |
-| `POST` | `/api/v1/operators` | Cadastra operador ou administrador (🔒 administrador) |
-| `PATCH` | `/api/v1/operators/{id}` | Desativa ou reativa (`active`); desativar corta o acesso na hora (🔒 administrador) |
-| `GET` | `/api/v1/ceo/dashboard` | Painel: números do produto, saúde do sistema, atividade e erros recentes (🔒 CEO) |
+| `GET` | `/api/v1/issues/{id}` | Detalhe e relatos do chamado |
+| `POST` | `/api/v1/auth/code` | Manda um código de 6 números para o e-mail |
+| `POST` | `/api/v1/auth/verify` | Confirma o código e devolve o par de tokens do cidadão |
 | `GET` | `/api/v1/privacy` | Responsável pelos dados e contato do encarregado, para a página de privacidade |
-| `PATCH` | `/api/v1/issues/{id}/status` | Atualiza o status do chamado (🔒 operador) |
-| `POST` | `/api/v1/issues/{id}/resolution` | Resolve o chamado com a foto do conserto e uma nota, as duas opcionais (multipart: `photo`, `note`) (🔒 operador) |
-| `GET` | `/api/v1/issues/export?status=&category=&from=&to=` | Planilha CSV dos chamados, no formato do Excel em português (🔒 operador) |
 | `GET` | `/api/v1/neighborhoods?city=` | Distritos em GeoJSON com os indicadores (para o mapa) |
 | `GET` | `/api/v1/neighborhoods/stats` | Indicadores por bairro (normalizados) |
 | `GET` | `/api/v1/categories` | Categorias ativas |
@@ -432,8 +366,6 @@ Além das variáveis de banco e mensageria, o `.env` precisa de:
 | `REPORTER_HASH` | chave do HMAC que identifica o autor dos relatos, com no mínimo 32 bytes (`openssl rand -base64 48`); trocá-la faz os relatos antigos pararem de casar com os novos do mesmo cidadão |
 | `BREVO_API_KEY`, `MAIL_FROM` | chave da API do [Brevo](https://www.brevo.com) (Configurações › Chaves SMTP e API) e o remetente confirmado lá (Remetentes; sem domínio próprio, pode ser o seu e-mail). É por eles que sai o código de acesso; sem eles, ninguém entra. `MAIL_FROM_NAME` é opcional (padrão `SP Bem-Estar`) |
 | `MAIL_LOG_CODES` | só no desenvolvimento: `true`, sem `BREVO_API_KEY`, escreve o código no log da API em vez de enviar. Nunca em produção: quem lê o log entraria na conta de qualquer pessoa |
-| `CEO_EMAIL`, `CEO_NAME` | conta do CEO, criada na subida se ainda não existir; é a única que abre o painel em `/ceo` |
-| `OPERATOR_EMAIL`, `OPERATOR_NAME` | primeiro usuário do órgão público, criado na subida como **administrador** se ainda não existir; ele cadastra o resto da equipe |
 | `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD` | opcionais; o Redis do cache (padrão `127.0.0.1:6379`, sem senha, que é o do `docker compose up`; `127.0.0.1` e não `localhost` porque no Windows o `localhost` vai primeiro para o IPv6, onde o Docker não publica a porta). Sem ele a API funciona, só mais devagar nas rotas com cache |
 | `PRIVACY_CONTROLLER`, `PRIVACY_CONTACT` | órgão responsável pelos dados e e-mail (ou página `https://`) do encarregado, mostrados na [página de privacidade](#privacidade-lgpd) |
 | `RATE_LIMIT_ENABLED` | opcional; `false` desliga o [rate limit por IP](#rate-limit-por-ip) (padrão `true`) |
@@ -443,10 +375,9 @@ Além das variáveis de banco e mensageria, o `.env` precisa de:
 | `LOGGING_STRUCTURED_FORMAT_CONSOLE` | opcional; `ecs` troca o console por JSON, para quem coleta o stdout (Docker, Kubernetes) |
 | `TRACING_SAMPLING_PROBABILITY` | opcional; fração dos traces exportados (padrão `1.0`); só pesa se o exportador OTLP estiver ligado |
 | `MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT` | opcional; envia os spans para um coletor OTLP (Tempo, Jaeger), ex.: `http://localhost:4318/v1/traces` |
-| `PUSH_VAPID_PUBLIC_KEY`, `PUSH_VAPID_PRIVATE_KEY`, `PUSH_VAPID_SUBJECT` | opcionais; ligam os [avisos por push](#meus-relatos-e-avisos-por-push). Gere o par com `node scripts/generate-vapid-keys.mjs`; o subject é um `mailto:` ou `https://` de contato, exigido pelos serviços de push |
 | `GRAFANA_ADMIN_PASSWORD` | opcional; senha do `admin` do Grafana (padrão `admin`, que ele pede para trocar no primeiro login) |
 
-Com o operador criado, toque em **Entrar**, no alto do mapa, com o `OPERATOR_EMAIL`: o código chega no e-mail (ou no log, com `MAIL_LOG_CODES=true`). No Swagger UI, faça `POST /api/v1/auth/code` e `POST /api/v1/auth/verify` e cole o `accessToken` em **Authorize**.
+Para entrar, toque em **Entrar**, no alto do mapa, com qualquer e-mail: o código chega no e-mail (ou no log, com `MAIL_LOG_CODES=true`). No Swagger UI, faça `POST /api/v1/auth/code` e `POST /api/v1/auth/verify` e cole o `accessToken` em **Authorize**.
 
 | Serviço | Endereço |
 |---|---|
@@ -513,7 +444,7 @@ Enquanto o modelo treinado não existe, dá para ver o fluxo inteiro com o model
 | `classifier.labels` | — (lidos do modelo) | só para modelos sem o metadado `names`; se informado junto com ele, precisa ser igual |
 | `classifier.model-version` | `dev` (ou `CLASSIFIER_MODEL_VERSION`) | enviado junto com cada resultado |
 | `classifier.model-sha256` | — (ou `CLASSIFIER_MODEL_SHA256`) | se informado, o worker só sobe se o modelo tiver esse SHA-256; o health mostra o SHA-256 do modelo carregado |
-| `app.classification.min-confidence` (API) | `0.6` | abaixo disso o relato vai para moderação |
+| `app.classification.min-confidence` (API) | `0.6` | abaixo disso o relato fica marcado como `LOW_CONFIDENCE` |
 
 ## Deploy em produção (VPS)
 
@@ -535,11 +466,11 @@ celular ──HTTPS──▶ Caddy (80/443) ──▶ API ──▶ PostgreSQL �
    curl -fsSL https://get.docker.com | sh
    ufw allow OpenSSH && ufw allow 80,443/tcp && ufw allow 443/udp && ufw enable
    ```
-3. **Baixe o projeto e gere as variáveis.** O `init-env.sh` cria o `deploy/.env` com senhas, segredos e o par de chaves das notificações, tudo aleatório. Depois, preencha `BREVO_API_KEY` e `MAIL_FROM` no `deploy/.env`: sem eles, ninguém recebe o código para entrar.
+3. **Baixe o projeto e gere as variáveis.** O `init-env.sh` cria o `deploy/.env` com senhas e segredos aleatórios. Depois, preencha `BREVO_API_KEY` e `MAIL_FROM` no `deploy/.env`: sem eles, ninguém recebe o código para entrar.
    ```bash
    git clone https://github.com/caioeduardopereirafelix/Sp-Bem-Estar.git
    cd Sp-Bem-Estar/deploy
-   ./init-env.sh seudominio.com.br ti@seudominio.com.br voce@seudominio.com.br "Nome do órgão"
+   ./init-env.sh seudominio.com.br ti@seudominio.com.br "Nome do órgão"
    ```
 4. **Suba.** O primeiro build compila a API dentro do Docker e leva alguns minutos.
    ```bash
@@ -547,7 +478,7 @@ celular ──HTTPS──▶ Caddy (80/443) ──▶ API ──▶ PostgreSQL �
    docker compose ps              # todos "healthy"
    docker compose logs -f caddy   # "certificate obtained successfully"
    ```
-5. **Teste no celular.** Abra `https://seudominio.com.br`, toque em **Entrar**, no alto do app, e use o e-mail do administrador: o código chega pelo Brevo.
+5. **Teste no celular.** Abra `https://seudominio.com.br`, toque em **Entrar**, no alto do app, e use o seu e-mail: o código chega pelo Brevo.
 6. **Ligue o backup diário, com cópia fora do servidor.** O `backup.sh` grava o dump do PostgreSQL e das fotos (MongoDB) em `deploy/backups`, onde guarda 14 dias. Com `RESTIC_REPOSITORY`, ele também manda a cópia criptografada para um bucket compatível com S3, pelo [restic](https://restic.net) num container: não precisa instalar nada no servidor. Lá ficam 7 cópias diárias, 4 semanais e 6 mensais, e o repositório é conferido a cada execução.
    1. Crie um bucket fora deste servidor. Pode ser o Object Storage da Magalu Cloud, em outra região, ou outro provedor (Backblaze B2, Cloudflare R2). Crie também uma chave de acesso que só enxergue esse bucket.
    2. No `deploy/.env`, preencha `RESTIC_REPOSITORY` (por exemplo, `s3:https://endpoint-do-provedor/nome-do-bucket`), `AWS_ACCESS_KEY_ID` e `AWS_SECRET_ACCESS_KEY`. A `RESTIC_PASSWORD` o `init-env.sh` já gerou. **Guarde-a num gerenciador de senhas, fora do servidor**: sem ela, a cópia não abre, nem por você.
@@ -615,8 +546,6 @@ Esse código vai no filtro **traceId** do painel de logs, ou direto no Loki: `{s
 
 **Health.** Além de banco, RabbitMQ e MongoDB, o `/actuator/health` da API olha a outbox: se o evento pendente mais antigo passar de 5 minutos (`app.observability.outbox-lag-limit`), o status vira `DEGRADED`, que ainda responde 200 — a API atende, mas os relatos não chegam ao classificador. O worker carrega o modelo na subida e não fica de pé sem ele; o health mostra também a versão do modelo e quantas categorias ele tem, para conferir um deploy.
 
-**Painel do CEO.** Para acompanhar o produto sem subir o Grafana, a conta do CEO tem a página **`/ceo`** (`GET /api/v1/ceo/dashboard`). Os números do produto vêm do banco; a saúde, dos mesmos health checks do `/actuator/health`, mais o health do worker, consultado com 2 s de limite; a atividade, dos contadores do Micrometer. Os últimos 50 erros 500 de todas as instâncias ficam numa lista no Redis, com o método, o caminho (sem a query string), a exceção, a mensagem e o `traceId` que leva ao log completo; se o Redis cair, cada instância mostra os seus, guardados em memória. Os contadores voltam a zero quando a API reinicia: para histórico e alertas, use o Grafana e o Prometheus.
-
 **Métricas de negócio**, além das de HTTP, JVM e RabbitMQ que o Spring já exporta:
 
 | Métrica | Tags | O que mostra |
@@ -624,22 +553,18 @@ Esse código vai no filtro **traceId** do painel de logs, ou direto no Loki: `{s
 | `spbemestar_reports_received_total` | `category` | relatos recebidos |
 | `spbemestar_reports_classified_total` | `status` | resultado da classificação (`AGREED`, `MISMATCH`, `LOW_CONFIDENCE`) |
 | `spbemestar_issues_open` | `status` | chamados em aberto |
-| `spbemestar_issues_status_changes_total` | `to` | mudanças de status feitas pelos operadores |
-| `spbemestar_moderation_pending` | — | relatos esperando moderação |
-| `spbemestar_moderation_decisions_total` | `decision`, `blockReporter` | decisões da moderação |
 | `spbemestar_outbox_pending`, `spbemestar_outbox_oldest_age_seconds` | — | eventos esperando publicação e a idade do mais antigo |
 | `spbemestar_rabbitmq_dead_letters` | `queue` | mensagens paradas nas DLQs |
-| `spbemestar_auth_logins_total` | `result` | logins de operador (`success`, `failure`) |
-| `spbemestar_reporters_events_total` | `event` | identidades de cidadão emitidas, renovadas, reutilizadas e bloqueadas |
+| `spbemestar_auth_logins_total` | `result` | logins (`success`, `failure`) |
+| `spbemestar_reporters_events_total` | `event` | identidades de cidadão emitidas, renovadas e reutilizadas |
 | `spbemestar_ratelimit_rejected_total` | `rule` | requisições barradas pelo rate limit |
-| `spbemestar_push_sent_total` | `result` | avisos por push entregues, com inscrição vencida ou recusados |
 | `classifier_inference_seconds` | `model` | tempo de inferência (histograma) |
 | `classifier_confidence` | — | confiança das previsões, com faixas em 0,6, 0,8 e 0,9 |
 | `classifier_reports_total` | `outcome`, `label` | fotos classificadas ou enviadas à DLQ, com o motivo |
 
 Os medidores de fila e de chamados são lidos do banco a cada 30 s (`app.observability.backlog-interval`), não a cada scrape. Os contadores de eventos raros já começam em zero, porque o Prometheus não enxerga o primeiro incremento de uma série nova e um alerta como o de refresh reutilizado não dispararia.
 
-**Alertas.** As regras ficam em [`observability/prometheus/alerts.yml`](observability/prometheus/alerts.yml), com testes em `alerts.test.yml` que o CI roda com o `promtool`: API ou worker fora, mais de 5% de respostas 5xx, p95 acima de 1 s, outbox parada, mensagens na DLQ, fila de moderação acumulada, worker rejeitando fotos, confiança do modelo em queda, força bruta no login e refresh token reutilizado. Elas aparecem em http://localhost:9090/alerts e no painel; para receber notificação, ligue um Alertmanager ao Prometheus.
+**Alertas.** As regras ficam em [`observability/prometheus/alerts.yml`](observability/prometheus/alerts.yml), com testes em `alerts.test.yml` que o CI roda com o `promtool`: API ou worker fora, mais de 5% de respostas 5xx, p95 acima de 1 s, outbox parada, mensagens na DLQ, worker rejeitando fotos, confiança do modelo em queda, força bruta no login e refresh token reutilizado. Elas aparecem em http://localhost:9090/alerts e no painel; para receber notificação, ligue um Alertmanager ao Prometheus.
 
 > O Prometheus lê a API e o worker em `host.docker.internal:8080` e `:8081`, onde eles rodam em desenvolvimento. Em produção, troque os alvos em `observability/prometheus/prometheus.yml`. O exportador OTLP de métricas do OpenTelemetry fica desligado, porque as métricas já saem pelo Prometheus.
 
@@ -658,22 +583,16 @@ Cenários cobertos:
 - relatos próximos da mesma categoria são agrupados no mesmo chamado;
 - relatos simultâneos do mesmo ponto não geram chamados duplicados;
 - chamados resolvidos não recebem novos relatos;
-- transições de status inválidas são rejeitadas;
 - indicadores por bairro respeitam a normalização por população;
 - eventos da outbox são publicados uma única vez;
 - o worker classifica a foto e publica o resultado; reentregas geram o mesmo id de resultado;
 - fotos inexistentes ou ilegíveis vão para a DLQ;
-- a API marca para moderação divergências e baixa confiança, e aplica só o primeiro resultado de cada relato;
-- o login por código separa a equipe (e o CEO) do cidadão pelo e-mail, sem revelar no pedido quem é da equipe; o código vale uma vez, 5 tentativas e é guardado só como hash; um novo invalida o anterior; o mesmo e-mail é a mesma identidade em qualquer aparelho, e o primeiro login leva os relatos da identidade anônima de antes; o envio pelo Brevo vai no formato da API, e um e-mail recusado não deixa código valendo;
-- o relato exige o e-mail confirmado e grava só o HMAC do autor; o token do operador não envia relato, o do cidadão não abre rotas de operador, e tokens vencidos, de outra chave ou de outro `aud` são recusados;
+- a API marca divergências e baixa confiança, e aplica só o primeiro resultado de cada relato;
+- no login por código, o código vale uma vez, 5 tentativas e é guardado só como hash; um novo invalida o anterior; o mesmo e-mail é a mesma identidade em qualquer aparelho, e o primeiro login leva os relatos da identidade anônima de antes; o envio pelo Brevo vai no formato da API, e um e-mail recusado não deixa código valendo;
+- o relato exige o e-mail confirmado e grava só o HMAC do autor; tokens vencidos, de outra chave ou de outro `aud` são recusados;
 - o refresh token é trocado a cada uso, e reutilizar um já trocado revoga a identidade inteira;
-- o autor bloqueado não envia relatos nem renova o token, mesmo com um JWT ainda válido;
-- a fila de atendimento ordena por prioridade e idade, filtra por categoria, status e bairro, pagina e conta os relatos à espera de moderação; ela e a moderação exigem o token do operador;
-- a moderação lista só os relatos marcados e sem decisão; aprovar mantém o relato; rejeitar desconta o chamado, recalcula a prioridade e apaga a foto; rejeitar o único relato descarta o chamado, que some do mapa e não recebe relatos novos; decidir duas vezes recebe 409;
 - o rate limit barra os pedidos de código antes da autenticação, separa os contadores por IP, por regra e por prefixo IPv6 /64, repõe as fichas com o tempo e deixa o mapa e o actuator livres;
-- o administrador cadastra operadores, que entram com o código, e recusa e-mail repetido; operador comum não gerencia a equipe; desativar recusa na hora o token que a pessoa já tinha e o próximo login;
-- "meus relatos" mostra só os relatos da própria identidade, do mais novo para o mais antigo, com o histórico sem o nome do operador;
-- a mudança de status chega ao navegador do autor pelo push: a mensagem cifrada confere com o exemplo da RFC 8291 e é decifrada pelo teste no papel do navegador, o JWT VAPID é verificado, quem não relatou não recebe e a inscrição vencida é apagada; endpoints fora dos serviços de push são recusados;
+- "meus relatos" mostra só os relatos da própria identidade, do mais novo para o mais antigo, com a conferência da foto;
 - o traceId do pedido HTTP chega à mensagem publicada pela outbox e ao resultado do worker; o erro 500 esconde a causa e mostra o código; o health fica `DEGRADED` com a outbox parada; as métricas de negócio saem com os nomes que o dashboard e os alertas usam, e o log de código recusado não traz o e-mail nem o código.
 
 Nos demais testes o rate limit fica desligado (`src/test/resources/config/application.yml`), porque todas as requisições do MockMvc vêm de `127.0.0.1`.
@@ -699,20 +618,18 @@ O mapa web é JavaScript sem build, em módulos ES nativos (`<script type="modul
 ```
 src/main/resources/static/js/
 ├── main.js       # carrega categorias, distritos e chamados e liga o resto
-├── core.js       # constantes, estado, sessão da equipe e chamadas à API (não depende de outro módulo)
+├── core.js       # constantes, estado e chamadas à API (não depende de outro módulo)
 ├── mapview.js    # mapa Leaflet + MapLibre e camadas
 ├── sheet.js      # painel e gaveta: troca de telas e arraste
 ├── location.js   # localização em tempo real, bússola e correção do ponto
-├── ui.js         # aviso (toast) e rótulos de status
+├── ui.js         # aviso (toast) e marcador do mapa
 ├── districts.js  # camada e ranking dos distritos
-├── issues.js     # chamados no mapa, detalhe e ações da equipe
+├── issues.js     # chamados no mapa e detalhe
 ├── report.js     # passo a passo do relato e conferência da foto
-├── reporter.js   # token anônimo do cidadão
+├── reporter.js   # tokens do cidadão
 ├── mine.js       # "Meus relatos"
-├── push.js       # notificações push
 ├── install.js    # instalar como app (PWA)
 ├── links.js      # atalhos e links ?issue=
-├── staff.js      # aba Prefeitura: fila, moderação, exportação e equipe
 └── login.js      # entrada por código e conta
 ```
 
@@ -731,7 +648,7 @@ classifier-worker/
     └── config/     # topologia do RabbitMQ e propriedades do modelo
 ```
 
-As regras que protegem a consistência de uma entidade ficam nela mesma — por exemplo, `Issue.changeStatus()` valida a transição de status e gera o registro de histórico.
+As regras que protegem a consistência de uma entidade ficam nela mesma — por exemplo, `Issue.registerReport()` recusa relatos num chamado encerrado e mantém a data do último relato.
 
 ## Stack
 
@@ -762,7 +679,6 @@ As regras que protegem a consistência de uma entidade ficam nela mesma — por 
 - [x] Importador de bairros (GeoJSON, com reprojeção)
 - [x] Carga dos distritos de São Paulo com população (IBGE)
 - [x] Indicadores normalizados e priority score
-- [x] Ciclo de status com histórico
 - [x] Mapa web (Leaflet + MapLibre), com a localização em tempo real
 
 **Fase 3 — Assíncrono e robustez**

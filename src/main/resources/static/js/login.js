@@ -1,10 +1,8 @@
-import {api, saveSession, state} from './core.js';
+import {api, state} from './core.js';
 import {panel, showView} from './sheet.js';
-import {citizenSignedIn, loadReporter, reporterFetch, reporterToken, saveReporter} from './reporter.js';
+import {citizenSignedIn, loadReporter, reporterToken, saveReporter} from './reporter.js';
 import {showToast} from './ui.js';
 import {loadMyReports, setMyReportsMessage} from './mine.js';
-import {push, saveSubscription} from './push.js';
-import {showSubview} from './staff.js';
 
 const login = {email: null, intent: null, back: 'more'};
 
@@ -88,7 +86,7 @@ function showCodeStep(email, expiresAt) {
 
 export function resumePendingLogin() {
     const pending = loadPendingLogin();
-    if (!pending || state.session || citizenSignedIn()) {
+    if (!pending || citizenSignedIn()) {
         savePendingLogin(null);
         return;
     }
@@ -164,27 +162,9 @@ export async function signedIn(result) {
     const then = LOGIN_INTENTS[login.intent];
     login.intent = null;
     savePendingLogin(null);
-    if (result.role === 'CEO') {
-        try {
-            sessionStorage.setItem('ceo', JSON.stringify(result));
-        } catch {
-        }
-        location.assign('/ceo.html');
-        return;
-    }
-    if (result.role !== 'CITIZEN') {
-        saveSession({accessToken: result.accessToken, tokenType: result.tokenType, expiresAt: result.expiresAt,
-            name: result.name, role: result.role});
-        showView('operator');
-        showSubview('queue');
-        return;
-    }
     saveReporter({accessToken: result.accessToken, tokenType: result.tokenType, expiresAt: result.expiresAt,
         refreshToken: result.refreshToken, refreshTokenExpiresAt: result.refreshTokenExpiresAt, email: result.email});
     renderAccount();
-    if (push.subscription) {
-        saveSubscription(push.subscription).catch(() => {});
-    }
     loadMyReports().catch((error) => setMyReportsMessage(error.message, 'error'));
     if (then) {
         then();
@@ -197,20 +177,16 @@ export async function signedIn(result) {
 export function renderAccount() {
     const reporter = loadReporter();
     const status = document.getElementById('account-status');
-    if (state.session) {
-        status.textContent = `Conectado como ${state.session.name}, da equipe da prefeitura. As filas ficam na aba Prefeitura.`;
-    } else if (reporter?.email) {
+    if (reporter?.email) {
         status.textContent = `Conectado como ${reporter.email}. Seus relatos ficam em "Meus relatos", em qualquer aparelho.`;
     } else {
         status.textContent = 'Entre com o seu e-mail para relatar e acompanhar os seus relatos. Sem senha: chega um código.';
     }
-    const signed = Boolean(state.session || reporter?.email);
-    document.getElementById('menu-button').setAttribute('aria-label', state.session
-        ? 'Abrir ou recolher a área da prefeitura' : 'Menu: sua conta, relatos e privacidade');
+    const signed = Boolean(reporter?.email);
     document.getElementById('account-login').hidden = signed;
     document.getElementById('account-logout').hidden = !signed;
 
-    const who = state.session?.name ?? reporter?.email;
+    const who = reporter?.email;
     const chip = document.getElementById('account-chip');
     chip.classList.toggle('signed-in', signed);
     document.getElementById('account-chip-text').textContent = signed ? who.trim().charAt(0).toUpperCase() : 'Entrar';
@@ -221,36 +197,17 @@ export function renderAccount() {
 document.getElementById('account-login').addEventListener('click', () => openLogin());
 
 document.getElementById('account-chip').addEventListener('click', () => {
-    if (state.session) {
-        showView('operator');
-    } else if (citizenSignedIn()) {
+    if (citizenSignedIn()) {
         showView('more');
     } else if (panel.dataset.current !== 'login') {
         openLogin();
     }
 });
 
-document.getElementById('account-logout').addEventListener('click', async () => {
-    if (state.session) {
-        saveSession(null);
-        return;
-    }
-    if (push.subscription) {
-        try {
-            await reporterFetch('/reporters/me/push-subscription', {
-                method: 'DELETE',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify(push.subscription.toJSON()),
-            });
-            await push.subscription.unsubscribe();
-            push.subscription = null;
-        } catch {
-        }
-    }
+document.getElementById('account-logout').addEventListener('click', () => {
     saveReporter(null);
     renderAccount();
     loadMyReports().catch(() => {});
     showToast('Você saiu da sua conta neste aparelho.');
 });
 
-document.getElementById('logout').addEventListener('click', () => saveSession(null));

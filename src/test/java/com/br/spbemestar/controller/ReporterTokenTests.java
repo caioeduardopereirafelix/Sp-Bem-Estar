@@ -2,19 +2,18 @@ package com.br.spbemestar.controller;
 
 import com.br.spbemestar.TestLogin;
 import com.br.spbemestar.TestMailbox;
-import com.br.spbemestar.TestOperators;
 import com.br.spbemestar.TestReporters;
 import com.br.spbemestar.TestPhotos;
 import com.br.spbemestar.TestcontainersConfiguration;
 import com.br.spbemestar.config.ReporterJwt;
 import com.br.spbemestar.config.ReporterProperties;
+import com.br.spbemestar.config.SecurityConfig;
 import com.br.spbemestar.config.SecurityProperties;
 import com.br.spbemestar.dto.ReporterTokenResponse;
 import com.br.spbemestar.model.ReporterRefreshToken;
-import com.br.spbemestar.repository.AppUserRepository;
 import com.br.spbemestar.repository.ReporterRefreshTokenRepository;
-import com.br.spbemestar.service.AuthService;
 import com.br.spbemestar.service.ReporterHasher;
+import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -29,6 +28,7 @@ import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
+import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import tools.jackson.databind.json.JsonMapper;
@@ -50,13 +50,10 @@ class ReporterTokenTests {
     @Autowired JsonMapper json;
     @Autowired JdbcTemplate jdbc;
     @Autowired ReporterJwt reporterJwt;
-    @Autowired JwtEncoder operatorEncoder;
     @Autowired ReporterHasher hasher;
     @Autowired ReporterProperties reporterProperties;
     @Autowired SecurityProperties securityProperties;
     @Autowired ReporterRefreshTokenRepository refreshTokens;
-    @Autowired AuthService auth;
-    @Autowired AppUserRepository users;
     @Autowired TestMailbox mailbox;
 
     @Test
@@ -95,28 +92,16 @@ class ReporterTokenTests {
                 .bodyJson().extractingPath("$.title").isEqualTo("Não autenticado");
         assertThat(postReport("Bearer nao-e-um-jwt", -26.10)).hasStatus(HttpStatus.UNAUTHORIZED);
 
-        assertThat(postReport(TestOperators.bearer(auth, users), -26.10)).hasStatus(HttpStatus.UNAUTHORIZED);
-
         Instant now = Instant.now();
         UUID someone = UUID.randomUUID();
         assertThat(postReport(sign(reporterJwt.encoder(), someone, List.of(reporterProperties.audience()),
                 now.minus(Duration.ofHours(1)), now.minus(Duration.ofMinutes(30))), -26.10))
                 .hasStatus(HttpStatus.UNAUTHORIZED);
-        assertThat(postReport(sign(operatorEncoder, someone, List.of(reporterProperties.audience()),
+        JwtEncoder mainKey = new NimbusJwtEncoder(new ImmutableSecret<>(SecurityConfig.secretKey(securityProperties)));
+        assertThat(postReport(sign(mainKey, someone, List.of(reporterProperties.audience()),
                 now, now.plusSeconds(600)), -26.10)).hasStatus(HttpStatus.UNAUTHORIZED);
         assertThat(postReport(sign(reporterJwt.encoder(), someone, List.of("outra-api"),
                 now, now.plusSeconds(600)), -26.10)).hasStatus(HttpStatus.UNAUTHORIZED);
-    }
-
-    @Test
-    void reporterTokenDoesNotOpenOperatorRoutes() {
-        String reporter = "Bearer " + register().accessToken();
-
-        assertThat(mvc.patch().uri("/api/v1/issues/1/status").header(HttpHeaders.AUTHORIZATION, reporter)
-                .contentType(MediaType.APPLICATION_JSON).content("{\"status\": \"CONFIRMED\"}").exchange())
-                .hasStatus(HttpStatus.UNAUTHORIZED);
-        assertThat(mvc.post().uri("/api/v1/reports/1/block-reporter").header(HttpHeaders.AUTHORIZATION, reporter)
-                .exchange()).hasStatus(HttpStatus.UNAUTHORIZED);
     }
 
     @Test
@@ -143,31 +128,6 @@ class ReporterTokenTests {
     }
 
     @Test
-    void operatorBlocksTheAuthorOfAReport() {
-        ReporterTokenResponse spammer = register();
-        Long reportId = createReport(spammer.accessToken(), -26.20);
-        String operator = TestOperators.bearer(auth, users);
-
-        assertThat(block(reportId, null)).hasStatus(HttpStatus.UNAUTHORIZED);
-        assertThat(block(reportId, operator)).hasStatus(HttpStatus.NO_CONTENT);
-        assertThat(block(reportId, operator)).hasStatus(HttpStatus.NO_CONTENT);
-
-        assertThat(postReport("Bearer " + spammer.accessToken(), -26.21)).hasStatus(HttpStatus.FORBIDDEN)
-                .bodyJson().extractingPath("$.title").isEqualTo("Autor bloqueado");
-        assertThat(postRefresh(spammer.refreshToken())).hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(postReport("Bearer " + register().accessToken(), -26.22)).hasStatus(HttpStatus.CREATED);
-
-        assertThat(block(999_999L, operator)).hasStatus(HttpStatus.NOT_FOUND);
-        Long anonymous = jdbc.queryForObject("""
-                INSERT INTO report (issue_id, category_code, location, photo_id, created_at)
-                SELECT issue_id, category_code, location, photo_id, now() FROM report WHERE id = ?
-                RETURNING id
-                """, Long.class, reportId);
-        assertThat(block(anonymous, operator)).hasStatus(HttpStatus.CONFLICT)
-                .bodyJson().extractingPath("$.title").isEqualTo("Relato sem autor");
-    }
-
-    @Test
     void reporterTokensAreShortLived() {
         ReporterTokenResponse tokens = register();
         Instant issuedAt = reporterJwt.decoder().decode(tokens.accessToken()).getIssuedAt();
@@ -179,7 +139,7 @@ class ReporterTokenTests {
 
     private ReporterTokenResponse register() {
         MvcTestResult result = TestLogin.login(mvc, mailbox, TestReporters.email());
-        assertThat(result).hasStatusOk().bodyJson().extractingPath("$.role").isEqualTo("CITIZEN");
+        assertThat(result).hasStatusOk().bodyJson().extractingPath("$.refreshToken").isNotNull();
         return json.readValue(result.getResponse().getContentAsByteArray(), ReporterTokenResponse.class);
     }
 
@@ -205,14 +165,6 @@ class ReporterTokenTests {
         var request = mvc.post().uri("/api/v1/reports").multipart()
                 .file("photo", TestPhotos.jpeg())
                 .param("category", "TRASH").param("latitude", String.valueOf(latitude)).param("longitude", "-48.00");
-        if (authorization != null) {
-            request = request.header(HttpHeaders.AUTHORIZATION, authorization);
-        }
-        return request.exchange();
-    }
-
-    private MvcTestResult block(Long reportId, String authorization) {
-        var request = mvc.post().uri("/api/v1/reports/{id}/block-reporter", reportId);
         if (authorization != null) {
             request = request.header(HttpHeaders.AUTHORIZATION, authorization);
         }

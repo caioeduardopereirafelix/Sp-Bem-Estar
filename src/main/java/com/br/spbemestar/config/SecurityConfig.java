@@ -2,11 +2,8 @@ package com.br.spbemestar.config;
 
 import com.br.spbemestar.exception.Problems;
 import com.br.spbemestar.util.Crypto;
-import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import com.br.spbemestar.repository.AppUserRepository;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -21,16 +18,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
-import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.jwt.JwtEncoder;
-import org.springframework.security.oauth2.jwt.JwtIssuerValidator;
-import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
-import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
-import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
-import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
@@ -49,11 +37,10 @@ import java.io.IOException;
 import java.util.List;
 
 @Configuration
-@EnableConfigurationProperties({SecurityProperties.class, LoginProperties.class, MetricsProperties.class, ReporterProperties.class,
-        PushProperties.class})
+@EnableConfigurationProperties({SecurityProperties.class, LoginProperties.class, MetricsProperties.class,
+        ReporterProperties.class})
 public class SecurityConfig {
 
-    public static final String ROLES_CLAIM = "roles";
     static final String METRICS_PATH = "/actuator/prometheus";
     private static final RequestMatcher REPORTER_ROUTES = new OrRequestMatcher(
             PathPatternRequestMatcher.pathPattern(HttpMethod.POST, "/api/v1/reports"),
@@ -116,10 +103,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/api/v1/reports").hasRole("REPORTER")
                         .requestMatchers(HttpMethod.POST, "/api/v1/reporters/refresh").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/reporters/push/config").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/reporters/me/reports").hasRole("REPORTER")
-                        .requestMatchers(HttpMethod.PUT, "/api/v1/reporters/me/push-subscription").hasRole("REPORTER")
-                        .requestMatchers(HttpMethod.DELETE, "/api/v1/reporters/me/push-subscription").hasRole("REPORTER")
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth -> oauth
                         .jwt(jwt -> jwt.decoder(reporterJwt.decoder()).jwtAuthenticationConverter(reporterConverter))
@@ -132,12 +116,6 @@ public class SecurityConfig {
     @Bean
     @Order(3)
     SecurityFilterChain securityFilterChain(HttpSecurity http, JsonMapper json) throws Exception {
-        JwtGrantedAuthoritiesConverter authorities = new JwtGrantedAuthoritiesConverter();
-        authorities.setAuthoritiesClaimName(ROLES_CLAIM);
-        authorities.setAuthorityPrefix("ROLE_");
-        JwtAuthenticationConverter jwtConverter = new JwtAuthenticationConverter();
-        jwtConverter.setJwtGrantedAuthoritiesConverter(authorities);
-
         stateless(http)
                 .httpBasic(basic -> basic.disable())
                 .headers(headers -> headers
@@ -147,14 +125,6 @@ public class SecurityConfig {
                                 new ContentSecurityPolicyHeaderWriter(CONTENT_SECURITY_POLICY)))
                         .addHeaderWriter(new StaticHeadersWriter("Permissions-Policy", PERMISSIONS_POLICY)))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.PATCH, "/api/v1/issues/*/status").hasRole("OPERATOR")
-                        .requestMatchers(HttpMethod.POST, "/api/v1/issues/*/resolution").hasRole("OPERATOR")
-                        .requestMatchers(HttpMethod.POST, "/api/v1/reports/*/block-reporter").hasRole("OPERATOR")
-                        .requestMatchers(HttpMethod.GET, "/api/v1/issues/queue").hasRole("OPERATOR")
-                        .requestMatchers(HttpMethod.GET, "/api/v1/issues/export").hasRole("OPERATOR")
-                        .requestMatchers("/api/v1/moderation/**").hasRole("OPERATOR")
-                        .requestMatchers("/api/v1/operators", "/api/v1/operators/**").hasRole("ADMIN")
-                        .requestMatchers("/api/v1/ceo/**").hasRole("CEO")
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/code", "/api/v1/auth/verify").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/**").permitAll()
                         .requestMatchers("/open311/**").permitAll()
@@ -164,37 +134,18 @@ public class SecurityConfig {
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/actuator/health/**", "/actuator/info").permitAll()
                         .requestMatchers("/error").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/ceo", "/ceo.html").permitAll()
                         .requestMatchers(SecurityConfig::isSitePage).permitAll()
                         .anyRequest().authenticated())
-                .oauth2ResourceServer(oauth -> oauth
-                        .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtConverter))
+                .exceptionHandling(errors -> errors
                         .authenticationEntryPoint(unauthorized(json,
                                 "Entre com o seu e-mail e envie o token no header Authorization."))
-                        .accessDeniedHandler(forbidden(json,
-                                "Seu usuário não tem permissão para esta operação.")));
+                        .accessDeniedHandler(forbidden(json, "Operação não permitida.")));
         return http.build();
     }
 
     @Bean
     PasswordEncoder passwordEncoder() {
         return PasswordEncoderFactories.createDelegatingPasswordEncoder();
-    }
-
-    @Bean
-    JwtEncoder jwtEncoder(SecurityProperties properties) {
-        return new NimbusJwtEncoder(new ImmutableSecret<>(secretKey(properties)));
-    }
-
-    @Bean
-    JwtDecoder jwtDecoder(SecurityProperties properties, ObjectProvider<AppUserRepository> users) {
-        NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(secretKey(properties))
-                .macAlgorithm(MacAlgorithm.HS256)
-                .build();
-        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
-                new JwtTimestampValidator(), new JwtIssuerValidator(properties.issuer()),
-                new OperatorTokenValidator(users)));
-        return decoder;
     }
 
     static boolean isSitePage(HttpServletRequest request) {

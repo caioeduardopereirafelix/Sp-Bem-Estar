@@ -8,10 +8,8 @@ import com.br.spbemestar.dto.LoginCodeSentResponse;
 import com.br.spbemestar.dto.LoginResponse;
 import com.br.spbemestar.exception.InvalidLoginCodeException;
 import com.br.spbemestar.exception.LoginCodeThrottledException;
-import com.br.spbemestar.exception.StaffAccessDisabledException;
-import com.br.spbemestar.model.AppUser;
+import com.br.spbemestar.model.CitizenAccount;
 import com.br.spbemestar.model.LoginCode;
-import com.br.spbemestar.repository.AppUserRepository;
 import com.br.spbemestar.repository.LoginCodeRepository;
 import com.br.spbemestar.service.mail.EmailSender;
 import com.br.spbemestar.service.mail.LoginCodeEmail;
@@ -41,8 +39,6 @@ public class LoginCodeService {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final LoginCodeRepository codes;
-    private final AppUserRepository users;
-    private final AuthService auth;
     private final CitizenAccountService citizens;
     private final EmailSender mail;
     private final ReporterJwt reporterJwt;
@@ -51,13 +47,10 @@ public class LoginCodeService {
     private final MeterRegistry meters;
     private final SecretKey codeKey;
 
-    public LoginCodeService(LoginCodeRepository codes, AppUserRepository users, AuthService auth,
-                            CitizenAccountService citizens, EmailSender mail, ReporterJwt reporterJwt,
-                            LoginProperties properties, SecurityProperties security, Clock clock,
-                            MeterRegistry meters) {
+    public LoginCodeService(LoginCodeRepository codes, CitizenAccountService citizens, EmailSender mail,
+                            ReporterJwt reporterJwt, LoginProperties properties, SecurityProperties security,
+                            Clock clock, MeterRegistry meters) {
         this.codes = codes;
-        this.users = users;
-        this.auth = auth;
         this.citizens = citizens;
         this.mail = mail;
         this.reporterJwt = reporterJwt;
@@ -69,7 +62,7 @@ public class LoginCodeService {
 
     @Transactional
     public LoginCodeSentResponse requestCode(String rawEmail) {
-        String email = AppUser.normalizeEmail(rawEmail);
+        String email = CitizenAccount.normalizeEmail(rawEmail);
         Instant now = now();
         throttle(email, now);
 
@@ -83,7 +76,7 @@ public class LoginCodeService {
 
     @Transactional(noRollbackFor = InvalidLoginCodeException.class)
     public LoginResponse verify(String rawEmail, String code, String previousReporterToken) {
-        String email = AppUser.normalizeEmail(rawEmail);
+        String email = CitizenAccount.normalizeEmail(rawEmail);
         Instant now = now();
         LoginCode pending = codes.findFirstByEmailAndConsumedAtIsNullOrderByCreatedAtDesc(email)
                 .filter(c -> c.isUsable(now, properties.maxAttempts()))
@@ -94,9 +87,7 @@ public class LoginCodeService {
         }
         pending.consume(now);
 
-        LoginResponse response = users.findByEmail(email)
-                .map(staff -> staffLogin(staff, email))
-                .orElseGet(() -> citizenLogin(email, previousReporterToken));
+        LoginResponse response = LoginResponse.of(citizens.signIn(email, reporterOf(previousReporterToken)), email);
         login("success");
         return response;
     }
@@ -127,19 +118,6 @@ public class LoginCodeService {
     private boolean matches(LoginCode pending, String email, String code) {
         return MessageDigest.isEqual(pending.getCodeHash().getBytes(StandardCharsets.UTF_8),
                 hash(email, code).getBytes(StandardCharsets.UTF_8));
-    }
-
-    private LoginResponse staffLogin(AppUser staff, String email) {
-        if (!staff.isActive()) {
-            login("failure");
-            throw new StaffAccessDisabledException();
-        }
-        log.info("Usuário {} ({}) entrou", staff.getId(), staff.getRole());
-        return LoginResponse.staff(auth.issueToken(staff), email);
-    }
-
-    private LoginResponse citizenLogin(String email, String previousReporterToken) {
-        return LoginResponse.citizen(citizens.signIn(email, reporterOf(previousReporterToken)), email);
     }
 
     private Optional<UUID> reporterOf(String token) {

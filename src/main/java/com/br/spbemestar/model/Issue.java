@@ -1,6 +1,5 @@
 package com.br.spbemestar.model;
 
-import com.br.spbemestar.exception.InvalidStatusTransitionException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -23,7 +22,6 @@ import org.locationtech.jts.geom.Point;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Objects;
-import java.util.Optional;
 
 @Getter
 @DynamicUpdate
@@ -67,15 +65,6 @@ public class Issue {
     @Column(name = "last_reported_at", nullable = false)
     private Instant lastReportedAt;
 
-    @Column(name = "resolved_at")
-    private Instant resolvedAt;
-
-    @Column(name = "resolution_photo_id")
-    private String resolutionPhotoId;
-
-    @Column(name = "resolution_note")
-    private String resolutionNote;
-
     @Version
     private long version;
 
@@ -104,39 +93,6 @@ public class Issue {
         }
     }
 
-    public IssueStatusHistory changeStatus(IssueStatus target, Instant changedAt, Long operatorId) {
-        if (!status.canTransitionTo(target)) {
-            throw new InvalidStatusTransitionException(status, target);
-        }
-        IssueStatus previous = status;
-        status = target;
-        if (target == IssueStatus.RESOLVED) {
-            resolvedAt = changedAt;
-        }
-        return new IssueStatusHistory(this, previous, target, changedAt, operatorId);
-    }
-
-    public IssueStatusHistory resolve(Instant changedAt, Long operatorId, String photoId, String note) {
-        IssueStatusHistory change = changeStatus(IssueStatus.RESOLVED, changedAt, operatorId);
-        resolutionPhotoId = photoId;
-        resolutionNote = note;
-        return change;
-    }
-
-    public Optional<IssueStatusHistory> removeRejectedReport(Instant changedAt, Long operatorId) {
-        if (status == IssueStatus.DISCARDED) {
-            throw new IllegalStateException("Chamado já descartado: " + id);
-        }
-        reportCount--;
-        if (reportCount > 0) {
-            return Optional.empty();
-        }
-        IssueStatus previous = status;
-        status = IssueStatus.DISCARDED;
-        resolvedAt = null;
-        return Optional.of(new IssueStatusHistory(this, previous, IssueStatus.DISCARDED, changedAt, operatorId));
-    }
-
     public void updatePriorityScore(BigDecimal score) {
         this.priorityScore = Objects.requireNonNull(score);
     }
@@ -144,6 +100,7 @@ public class Issue {
     public boolean isOpen() {
         return status != IssueStatus.RESOLVED && status != IssueStatus.DISCARDED;
     }
+
     public double latitude() {
         return location.getY();
     }

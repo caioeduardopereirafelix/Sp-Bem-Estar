@@ -29,9 +29,6 @@ public class BacklogMonitor implements HealthIndicator {
                 (SELECT count(*) FROM issue WHERE status = 'OPEN') AS open,
                 (SELECT count(*) FROM issue WHERE status = 'CONFIRMED') AS confirmed,
                 (SELECT count(*) FROM issue WHERE status = 'IN_PROGRESS') AS in_progress,
-                (SELECT count(*) FROM report
-                 WHERE classification_status IN ('MISMATCH', 'LOW_CONFIDENCE') AND moderation_status IS NULL)
-                    AS moderation_pending,
                 (SELECT count(*) FROM outbox_event WHERE published_at IS NULL) AS outbox_pending,
                 (SELECT coalesce(EXTRACT(EPOCH FROM now() - min(created_at)), 0)::bigint
                  FROM outbox_event WHERE published_at IS NULL) AS outbox_oldest_seconds
@@ -43,12 +40,10 @@ public class BacklogMonitor implements HealthIndicator {
 
     private final Map<String, AtomicLong> issuesByStatus = Map.of(
             "OPEN", new AtomicLong(), "CONFIRMED", new AtomicLong(), "IN_PROGRESS", new AtomicLong());
-    private final AtomicLong moderationPending = new AtomicLong();
     private final AtomicLong outboxPending = new AtomicLong();
     private final AtomicLong outboxOldestSeconds = new AtomicLong();
     private final Map<String, AtomicLong> deadLetters = Map.of(
-            RabbitConfig.CLASSIFICATION_DLQ, new AtomicLong(), RabbitConfig.RESULT_DLQ, new AtomicLong(),
-            RabbitConfig.STATUS_NOTIFICATION_DLQ, new AtomicLong());
+            RabbitConfig.CLASSIFICATION_DLQ, new AtomicLong(), RabbitConfig.RESULT_DLQ, new AtomicLong());
 
     public BacklogMonitor(JdbcTemplate jdbc, AmqpAdmin amqp, MeterRegistry meters,
                           @Value("${app.observability.outbox-lag-limit:5m}") Duration outboxLagLimit) {
@@ -58,8 +53,6 @@ public class BacklogMonitor implements HealthIndicator {
 
         issuesByStatus.forEach((status, value) -> Gauge.builder("spbemestar.issues.open", value, AtomicLong::get)
                 .description("Chamados em aberto, por status").tag("status", status).register(meters));
-        Gauge.builder("spbemestar.moderation.pending", moderationPending, AtomicLong::get)
-                .description("Relatos marcados pelo classificador esperando moderação").register(meters);
         Gauge.builder("spbemestar.outbox.pending", outboxPending, AtomicLong::get)
                 .description("Eventos da outbox ainda não publicados no RabbitMQ").register(meters);
         Gauge.builder("spbemestar.outbox.oldest.age", outboxOldestSeconds, AtomicLong::get)
@@ -75,7 +68,6 @@ public class BacklogMonitor implements HealthIndicator {
                 issuesByStatus.get("OPEN").set(rs.getLong("open"));
                 issuesByStatus.get("CONFIRMED").set(rs.getLong("confirmed"));
                 issuesByStatus.get("IN_PROGRESS").set(rs.getLong("in_progress"));
-                moderationPending.set(rs.getLong("moderation_pending"));
                 outboxPending.set(rs.getLong("outbox_pending"));
                 outboxOldestSeconds.set(rs.getLong("outbox_oldest_seconds"));
             });

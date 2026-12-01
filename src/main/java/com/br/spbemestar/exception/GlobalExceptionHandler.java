@@ -1,7 +1,6 @@
 package com.br.spbemestar.exception;
 
 import com.br.spbemestar.config.TraceContext;
-import com.br.spbemestar.observability.RecentErrors;
 import com.br.spbemestar.service.mail.EmailDeliveryException;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
@@ -37,7 +36,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     private static final String NOT_FOUND_PAGE = loadNotFoundPage();
 
     private final TraceContext traceContext;
-    private final RecentErrors recentErrors;
 
     @ExceptionHandler(ApiException.class)
     ResponseEntity<ProblemDetail> handleApi(ApiException e) {
@@ -87,7 +85,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail handleUnexpected(Exception e, HttpServletRequest request) {
         log.error("Erro inesperado em {} {}", request.getMethod(), request.getRequestURI(), e);
         String traceId = traceContext.currentTraceId();
-        recentErrors.record(request.getMethod(), request.getRequestURI(), e, traceId);
         ProblemDetail body = Problems.of(HttpStatus.INTERNAL_SERVER_ERROR, "Erro interno", traceId == null
                 ? "Algo deu errado do nosso lado. Tente de novo em instantes."
                 : "Algo deu errado do nosso lado. Se continuar, informe o código " + traceId + ".");

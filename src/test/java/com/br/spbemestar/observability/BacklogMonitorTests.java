@@ -64,17 +64,13 @@ class BacklogMonitorTests {
     }
 
     @Test
-    void countsOpenIssuesAndPendingModeration() {
+    void countsOpenIssues() {
         reportService.create(TestReporters.ID, "POTHOLE", -29.80, -49.80, TestPhotos.jpeg());
         monitor.refresh();
         double open = meters.get("spbemestar.issues.open").tag("status", "OPEN").gauge().value();
 
         assertThat(open).isPositive();
         assertThat(open).isEqualTo(jdbc.queryForObject("SELECT count(*) FROM issue WHERE status = 'OPEN'", Double.class));
-        assertThat(gauge("spbemestar.moderation.pending")).isEqualTo(jdbc.queryForObject("""
-                SELECT count(*) FROM report
-                WHERE classification_status IN ('MISMATCH', 'LOW_CONFIDENCE') AND moderation_status IS NULL
-                """, Double.class));
     }
 
     private double gauge(String name) {

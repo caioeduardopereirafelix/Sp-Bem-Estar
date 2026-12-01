@@ -80,13 +80,10 @@ class IssueControllerTests {
     }
 
     @Test
-    void returnsIssueDetailWithReportsAndHistory() {
+    void returnsIssueDetailWithReports() {
         double lat = LAT - 0.3;
         ReportService.ReportResult first = report("POTHOLE", lat, LON);
         report("POTHOLE", lat, LON);
-        jdbc.update("""
-                INSERT INTO issue_status_history (issue_id, from_status, to_status) VALUES (?, 'OPEN', 'CONFIRMED')
-                """, first.issueId());
 
         JsonNode body = getJson("/api/v1/issues/" + first.issueId());
 
@@ -94,7 +91,7 @@ class IssueControllerTests {
         assertThat(body.get("latitude").asDouble()).isEqualTo(lat);
         assertThat(body.get("reportCount").asInt()).isEqualTo(2);
         assertThat(body.get("reports")).hasSize(2);
-        assertThat(body.get("history").get(0).get("to").asString()).isEqualTo("CONFIRMED");
+        assertThat(body.has("history")).isFalse();
 
         String photoUrl = body.get("reports").get(0).get("photoUrl").asString();
         MvcTestResult photo = mvc.get().uri(photoUrl).exchange();

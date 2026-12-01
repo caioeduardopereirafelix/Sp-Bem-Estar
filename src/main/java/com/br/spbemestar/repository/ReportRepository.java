@@ -1,18 +1,13 @@
 package com.br.spbemestar.repository;
 
-import com.br.spbemestar.model.ClassificationStatus;
 import com.br.spbemestar.model.Report;
-import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import java.util.Collection;
 import java.util.List;
-import java.util.Optional;
 
 public interface ReportRepository extends JpaRepository<Report, Long> {
 
@@ -28,38 +23,8 @@ public interface ReportRepository extends JpaRepository<Report, Long> {
 
     @Query(value = """
             SELECT r FROM Report r JOIN FETCH r.issue JOIN FETCH r.category
-            WHERE r.classificationStatus IN :flags AND r.moderationStatus IS NULL
-            ORDER BY r.createdAt, r.id
-            """, countQuery = """
-            SELECT count(r) FROM Report r
-            WHERE r.classificationStatus IN :flags AND r.moderationStatus IS NULL
-            """)
-    Page<Report> findPendingModeration(@Param("flags") Collection<ClassificationStatus> flags, Pageable pageable);
-
-    @Query("""
-            SELECT r.issue.id, count(r) FROM Report r
-            WHERE r.issue.id IN :issueIds AND r.classificationStatus IN :flags AND r.moderationStatus IS NULL
-            GROUP BY r.issue.id
-            """)
-    List<Object[]> countPendingModerationByIssue(@Param("issueIds") Collection<Long> issueIds,
-                                                 @Param("flags") Collection<ClassificationStatus> flags);
-
-    @Query(value = """
-            SELECT r FROM Report r JOIN FETCH r.issue JOIN FETCH r.category
             WHERE r.reporterHash = :reporterHash
             ORDER BY r.createdAt DESC, r.id DESC
             """, countQuery = "SELECT count(r) FROM Report r WHERE r.reporterHash = :reporterHash")
     Page<Report> findByReporter(@Param("reporterHash") String reporterHash, Pageable pageable);
-
-    @Query("""
-            SELECT DISTINCT r.reporterHash FROM Report r
-            WHERE r.issue.id = :issueId AND r.reporterHash IS NOT NULL
-              AND (r.moderationStatus IS NULL OR r.moderationStatus <> com.br.spbemestar.model.ModerationDecision.REJECTED)
-              AND r.reporterHash NOT IN (SELECT b.reporterHash FROM BlockedReporter b)
-            """)
-    List<String> findReportersToNotify(@Param("issueId") Long issueId);
-
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT r FROM Report r JOIN FETCH r.issue WHERE r.id = :id")
-    Optional<Report> findForModeration(@Param("id") Long id);
 }

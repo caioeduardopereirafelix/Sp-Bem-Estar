@@ -21,7 +21,7 @@ O notebook junta duas fontes, nas células da seção 3:
 
 A pasta `outro/` (`OTHER`) é obrigatória: fotos de rua **sem** problema nenhum, para o modelo aprender a dizer "isso não é um buraco".
 
-Com 150 a 300 fotos por categoria já sai um resultado razoável, porque o treino parte de um modelo pré-treinado. Categorias com menos de 20 fotos ficam fora do treino; os relatos delas vão para moderação até o modelo ser treinado de novo com mais fotos.
+Com 150 a 300 fotos por categoria já sai um resultado razoável, porque o treino parte de um modelo pré-treinado. Categorias com menos de 20 fotos ficam fora do treino; os relatos delas ficam marcados como de baixa confiança até o modelo ser treinado de novo com mais fotos.
 
 ## O que o notebook confere
 

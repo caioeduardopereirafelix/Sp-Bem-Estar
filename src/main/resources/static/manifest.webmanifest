@@ -2,7 +2,7 @@
   "id": "/",
   "name": "SP Bem-Estar",
   "short_name": "SP Bem-Estar",
-  "description": "Relate problemas da sua rua (buraco, lixo, poste apagado) com uma foto e acompanhe até a prefeitura resolver.",
+  "description": "Relate problemas da sua rua (buraco, lixo, poste apagado) com uma foto e veja no mapa o que já foi relatado.",
   "lang": "pt-BR",
   "dir": "ltr",
   "start_url": "/",

@@ -1,16 +1,12 @@
 package com.br.spbemestar.repository;
 
 import com.br.spbemestar.model.Issue;
-import com.br.spbemestar.model.IssueStatus;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
-import java.util.Collection;
 import java.util.Optional;
 
 public interface IssueRepository extends JpaRepository<Issue, Long> {
@@ -50,23 +46,6 @@ public interface IssueRepository extends JpaRepository<Issue, Long> {
                                     @Param("radius") double radiusMeters,
                                     @Param("since") Instant since);
 
-    @Query(value = """
-            SELECT i FROM Issue i JOIN FETCH i.category LEFT JOIN FETCH i.neighborhood
-            WHERE i.status IN :statuses
-              AND (:category IS NULL OR i.category.code = :category)
-              AND (:neighborhoodId IS NULL OR i.neighborhood.id = :neighborhoodId)
-            ORDER BY i.priorityScore DESC, i.firstReportedAt, i.id
-            """, countQuery = """
-            SELECT count(i) FROM Issue i
-            WHERE i.status IN :statuses
-              AND (:category IS NULL OR i.category.code = :category)
-              AND (:neighborhoodId IS NULL OR i.neighborhood.id = :neighborhoodId)
-            """)
-    Page<Issue> findQueue(@Param("statuses") Collection<IssueStatus> statuses,
-                          @Param("category") String category,
-                          @Param("neighborhoodId") Long neighborhoodId,
-                          Pageable pageable);
-
     @Modifying(flushAutomatically = true)
     @Query(value = COUNT_REPORTERS + " AND r.issue_id = :id " + UPDATE_PRIORITY + " AND i.id = :id", nativeQuery = true)
     int recalculatePriority(@Param("id") Long id, @Param("now") Instant now);
@@ -74,9 +53,4 @@ public interface IssueRepository extends JpaRepository<Issue, Long> {
     @Modifying
     @Query(value = COUNT_REPORTERS + UPDATE_PRIORITY, nativeQuery = true)
     int recalculateOpenPriorities(@Param("now") Instant now);
-
-    @Query("SELECT c.name FROM Issue i JOIN i.category c WHERE i.id = :id")
-    Optional<String> findCategoryNameById(@Param("id") Long id);
-
-    boolean existsByIdAndResolutionPhotoIdIsNotNull(Long id);
 }

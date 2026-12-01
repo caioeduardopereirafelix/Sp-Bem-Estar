@@ -1,13 +1,7 @@
 package com.br.spbemestar.service.cache;
 
-import com.br.spbemestar.TestOperators;
 import com.br.spbemestar.TestcontainersConfiguration;
-import com.br.spbemestar.dto.DashboardResponse;
-import com.br.spbemestar.model.UserRole;
 import com.br.spbemestar.redis.RedisAvailability;
-import com.br.spbemestar.repository.AppUserRepository;
-import com.br.spbemestar.service.AuthService;
-import com.br.spbemestar.service.DashboardService;
 import com.br.spbemestar.service.NeighborhoodImportService;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -42,10 +36,7 @@ class JsonCacheTests {
     @Autowired StringRedisTemplate redis;
     @Autowired MeterRegistry meters;
     @Autowired MockMvcTester mvc;
-    @Autowired DashboardService dashboard;
     @Autowired NeighborhoodImportService neighborhoods;
-    @Autowired AuthService auth;
-    @Autowired AppUserRepository users;
     @Autowired JsonMapper json;
 
     @Test
@@ -90,15 +81,6 @@ class JsonCacheTests {
     }
 
     @Test
-    void theCeoDashboardIsReusedForAFewSeconds() {
-        DashboardResponse first = dashboard.dashboard();
-        DashboardResponse second = dashboard.dashboard();
-
-        assertThat(second.generatedAt()).isEqualTo(first.generatedAt());
-        assertThat(second.product().reportsTotal()).isEqualTo(first.product().reportsTotal());
-    }
-
-    @Test
     void open311RequestsAreCachedPerQuery() {
         double hits = count("open311-requests", "hit");
 
@@ -131,18 +113,6 @@ class JsonCacheTests {
         } finally {
             down.destroy();
         }
-    }
-
-    @Test
-    void theCeoDashboardShowsTheCacheHealth() {
-        String ceo = "ceo-cache@teste.com.br";
-        var user = users.findByEmail(ceo).orElseGet(() -> auth.createUser(ceo, "CEO", UserRole.CEO));
-        TestOperators.bearer(auth, users);
-
-        assertThat(mvc.get().uri("/api/v1/ceo/dashboard")
-                .header("Authorization", "Bearer " + auth.issueToken(user).accessToken()).exchange())
-                .hasStatusOk().bodyJson().extractingPath("$.health.components[?(@.name == 'cache')].status")
-                .asArray().containsExactly("UP");
     }
 
     private double count(String cacheName, String result) {
