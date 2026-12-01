@@ -44,6 +44,7 @@ public class SecurityConfig {
     static final String METRICS_PATH = "/actuator/prometheus";
     private static final RequestMatcher REPORTER_ROUTES = new OrRequestMatcher(
             PathPatternRequestMatcher.pathPattern(HttpMethod.POST, "/api/v1/reports"),
+            PathPatternRequestMatcher.pathPattern(HttpMethod.POST, "/api/v1/issues/*/confirmations"),
             PathPatternRequestMatcher.pathPattern("/api/v1/reporters"),
             PathPatternRequestMatcher.pathPattern("/api/v1/reporters/**"));
     private static final RequestMatcher SWAGGER_UI = new OrRequestMatcher(
@@ -102,6 +103,7 @@ public class SecurityConfig {
                 .httpBasic(basic -> basic.disable())
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/api/v1/reports").hasRole("REPORTER")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/issues/*/confirmations").hasRole("REPORTER")
                         .requestMatchers(HttpMethod.POST, "/api/v1/reporters/refresh").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/reporters/me/reports").hasRole("REPORTER")
                         .anyRequest().denyAll())

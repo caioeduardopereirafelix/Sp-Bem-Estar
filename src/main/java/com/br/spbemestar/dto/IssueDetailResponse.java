@@ -17,7 +17,8 @@ public record IssueDetailResponse(
         BigDecimal priorityScore,
         Instant firstReportedAt,
         Instant lastReportedAt,
-        List<ReportItem> reports
+        List<ReportItem> reports,
+        ConfirmationSummary community
 ) {
 
     public record ReportItem(Long id, Instant createdAt, String photoUrl, String classificationStatus) {

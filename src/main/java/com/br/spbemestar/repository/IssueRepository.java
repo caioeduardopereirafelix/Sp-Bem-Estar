@@ -1,7 +1,9 @@
 package com.br.spbemestar.repository;
 
 import com.br.spbemestar.model.Issue;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -45,6 +47,10 @@ public interface IssueRepository extends JpaRepository<Issue, Long> {
                                     @Param("longitude") double longitude,
                                     @Param("radius") double radiusMeters,
                                     @Param("since") Instant since);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT i FROM Issue i WHERE i.id = :id")
+    Optional<Issue> findForUpdate(@Param("id") Long id);
 
     @Modifying(flushAutomatically = true)
     @Query(value = COUNT_REPORTERS + " AND r.issue_id = :id " + UPDATE_PRIORITY + " AND i.id = :id", nativeQuery = true)

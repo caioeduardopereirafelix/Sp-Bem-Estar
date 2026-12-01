@@ -23,6 +23,7 @@ public class IssueQueryService {
     private final IssueQueryRepository issueQueries;
     private final IssueRepository issues;
     private final ReportRepository reports;
+    private final CommunityConfirmationService confirmations;
 
     public GeoJsonFeatureCollection search(BoundingBox bbox, String category, IssueStatus status, int limit) {
         return GeoJsonFeatureCollection.of(issueQueries.search(bbox, category, status, limit));
@@ -51,6 +52,7 @@ public class IssueQueryService {
                 issue.getPriorityScore(),
                 issue.getFirstReportedAt(),
                 issue.getLastReportedAt(),
-                reportItems);
+                reportItems,
+                confirmations.summary(issue));
     }
 }

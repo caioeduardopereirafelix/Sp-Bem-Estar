@@ -1200,6 +1200,49 @@ select, input[type="text"], input[type="email"], input[type="password"], input[t
     color: var(--status-progress);
 }
 
+.track-done {
+    display: block;
+    margin-top: 6px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--success-text);
+}
+
+.community {
+    display: grid;
+    gap: 8px;
+    padding-top: 12px;
+    border-top: 1px solid var(--hairline);
+}
+
+.community h4 {
+    margin: 0;
+    font-size: 16px;
+}
+
+.community .hint, .community .message {
+    margin: 0;
+}
+
+.community-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.community-actions .button[aria-pressed="true"] {
+    background: var(--plate);
+    border-color: var(--plate);
+    color: var(--plate-ink);
+    font-weight: 700;
+}
+
+.community-done {
+    margin: 0;
+    font-weight: 700;
+    color: var(--success-text);
+}
+
 .popup-hero img {
     width: 100%;
     height: 150px;
@@ -1262,6 +1305,49 @@ select, input[type="text"], input[type="email"], input[type="password"], input[t
 .views .issue-popup > :not(.popup-hero) {
     margin-left: 0;
     margin-right: 0;
+}
+
+.track-done {
+    display: block;
+    margin-top: 6px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--success-text);
+}
+
+.community {
+    display: grid;
+    gap: 8px;
+    padding-top: 12px;
+    border-top: 1px solid var(--hairline);
+}
+
+.community h4 {
+    margin: 0;
+    font-size: 16px;
+}
+
+.community .hint, .community .message {
+    margin: 0;
+}
+
+.community-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.community-actions .button[aria-pressed="true"] {
+    background: var(--plate);
+    border-color: var(--plate);
+    color: var(--plate-ink);
+    font-weight: 700;
+}
+
+.community-done {
+    margin: 0;
+    font-weight: 700;
+    color: var(--success-text);
 }
 
 .views .popup-hero, .views .popup-hero img {

@@ -65,6 +65,9 @@ public class Issue {
     @Column(name = "last_reported_at", nullable = false)
     private Instant lastReportedAt;
 
+    @Column(name = "resolved_at")
+    private Instant resolvedAt;
+
     @Version
     private long version;
 
@@ -91,6 +94,14 @@ public class Issue {
         if (reportedAt.isAfter(lastReportedAt)) {
             lastReportedAt = reportedAt;
         }
+    }
+
+    public void resolveByCommunity(Instant now) {
+        if (!isOpen()) {
+            throw new IllegalStateException("Chamado " + status + " não pode ser encerrado: " + id);
+        }
+        status = IssueStatus.RESOLVED;
+        resolvedAt = Objects.requireNonNull(now);
     }
 
     public void updatePriorityScore(BigDecimal score) {
