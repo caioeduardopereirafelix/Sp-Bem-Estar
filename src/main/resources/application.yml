@@ -138,6 +138,11 @@ app:
         path: /api/v1/reporters/refresh
         capacity: 60
         period: 1h
+      - name: geocode
+        method: GET
+        path: /api/v1/geocode
+        capacity: 20
+        period: 1m
       - name: open311
         method: GET
         path: /open311/**

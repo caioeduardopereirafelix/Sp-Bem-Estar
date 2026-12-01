@@ -459,6 +459,172 @@ a {
     white-space: nowrap;
 }
 
+.search {
+    display: flex;
+    min-width: 0;
+}
+
+.search input {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px 12px;
+    font: inherit;
+    font-size: 16px;
+    color: var(--text-primary);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-right: none;
+    border-radius: 10px 0 0 10px;
+}
+
+.search-button {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    min-height: 44px;
+    border: 1px solid var(--plate);
+    border-radius: 0 10px 10px 0;
+    background: var(--plate);
+    color: var(--plate-ink);
+    cursor: pointer;
+}
+
+.search-button svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+}
+
+.search-button:disabled {
+    opacity: 0.6;
+    cursor: progress;
+}
+
+.search-results {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--hairline);
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.search-results li + li {
+    border-top: 1px solid var(--hairline);
+}
+
+.search-results button {
+    display: grid;
+    gap: 2px;
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    font: inherit;
+    text-align: left;
+    color: var(--text-primary);
+    background: var(--surface);
+    border: none;
+    cursor: pointer;
+}
+
+.search-results button:hover {
+    background: var(--raised);
+}
+
+.search-results span {
+    font-size: 14px;
+    color: var(--text-secondary);
+}
+
+.onboarding {
+    width: min(420px, calc(100vw - 32px));
+    padding: 28px 24px 20px;
+    border: none;
+    border-radius: 18px;
+    background: var(--surface);
+    color: var(--text-primary);
+    box-shadow: var(--shadow);
+}
+
+.onboarding::backdrop {
+    background: rgba(18, 21, 25, 0.55);
+}
+
+.onboarding-step {
+    display: grid;
+    gap: 12px;
+    justify-items: start;
+}
+
+.onboarding-step h2 {
+    margin: 0;
+    font-size: 24px;
+    line-height: 1.25;
+}
+
+.onboarding-step p {
+    margin: 0;
+    color: var(--text-secondary);
+}
+
+.onboarding-mark {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    background: var(--plate);
+    color: var(--plate-ink);
+}
+
+.onboarding-mark svg {
+    width: 30px;
+    height: 30px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.onboarding-dots {
+    display: flex;
+    gap: 8px;
+    margin: 22px 0 16px;
+    padding: 0;
+    list-style: none;
+}
+
+.onboarding-dots li {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--hairline);
+}
+
+.onboarding-dots li.active {
+    width: 22px;
+    border-radius: 4px;
+    background: var(--plate);
+}
+
+.onboarding-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+.onboarding-actions .cta {
+    width: auto;
+    min-width: 140px;
+    margin-left: auto;
+}
+
 .chips {
     display: flex;
     gap: 8px;
