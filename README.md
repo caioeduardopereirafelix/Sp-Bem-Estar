@@ -37,7 +37,7 @@ Canais de zeladoria costumam receber o mesmo problema dezenas de vezes, sem loca
 Este projeto ataca três pontos:
 
 1. **Duplicidade** — vários relatos do mesmo buraco viram **um único chamado**, com contador de relatos.
-2. **Priorização** — chamados são ordenados por severidade, número de pessoas e tempo no mapa, e os bairros são comparados **por 10 mil habitantes**.
+2. **Priorização** — chamados são ordenados por severidade, número de pessoas e tempo no mapa, e o mapa mostra os distritos com mais problemas em aberto.
 3. **Integração** — os dados saem no padrão aberto **Open311**, consumível por sistemas de prefeituras.
 
 ## Funcionalidades
@@ -53,7 +53,7 @@ O mapa foi pensado primeiro para o celular: abre em tela cheia, já centralizado
 - **Foto recusada com o tipo certo sugerido:** antes de aceitar o relato, a API pergunta ao classificador o que ele vê na foto. Se ele vir, com confiança de 80% ou mais, outro tipo de problema, o envio volta com a sugestão ("A foto parece ser de lixo ou entulho, e não de buraco na rua"), e a pessoa envia com o tipo sugerido, troca a foto ou envia assim mesmo. Se ele não vir problema de rua nenhum, pede outra foto. Com o worker fora do ar, ou sem `CLASSIFIER_URL`, o relato é aceito como antes
 - **Conferência da foto na hora:** logo depois do envio, o app espera alguns segundos pelo classificador e diz se a foto confere com o tipo escolhido, se parece ser de outro tipo ou se não mostra um problema de rua. Sem resposta do classificador, o resultado aparece depois em "Meus relatos"
 - **Instalar como app (PWA):** ícone na tela de início e tela cheia. Em **Mais › Instalar o app**, o Android e o computador mostram o botão do navegador; o iPhone mostra o passo a passo pelo Compartilhar do Safari. Segurar o ícone mostra os atalhos "Relatar um problema" e "Meus relatos". Sem internet, o app abre uma tela que explica o que houve, em vez do erro do navegador
-- Ranking de bairros por problemas a cada 10 mil habitantes, com o mapa colorido por distrito
+- Ranking dos distritos com mais problemas em aberto, com o mapa colorido por distrito
 - Termos de uso (`/termos.html`) e política de privacidade (`/privacidade.html`), com o responsável e o contato do encarregado vindos da configuração
 
 **Plataforma**
@@ -128,7 +128,7 @@ score = peso_severidade × ln(1 + pessoas) × (1 + dias_em_aberto / 30)
 - **Pessoas, não relatos:** contam os autores distintos dos relatos (pelo `reporter_hash`), sem os rejeitados. Quem reporta o mesmo buraco cinco vezes conta uma, então insistir não fura a fila. Relatos anteriores à identidade anônima não têm autor e contam um cada.
 - **O `ln`** reduz o efeito de volume bruto.
 - **O fator de idade** impede que chamados antigos sejam esquecidos.
-- **Indicadores de bairro** são apresentados **por 10 mil habitantes** (dados do IBGE).
+- **Indicadores de bairro:** a API também calcula a taxa por 10 mil habitantes (dados do IBGE), em `/api/v1/neighborhoods/stats`; o mapa mostra a contagem de abertos.
 
 O chamado guarda as duas contagens: `reportCount` (relatos) e `reporterCount` (pessoas). O mapa mostra, por exemplo, "6 relatos de 5 pessoas".
 
