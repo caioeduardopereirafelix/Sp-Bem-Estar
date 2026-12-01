@@ -48,6 +48,17 @@ class ClaudePhotoClassifierTest {
     }
 
     @Test
+    void theRoleAndTheRulesGoInTheSystemPromptAndTheUserSendsOnlyThePhoto() {
+        answering("{\"category\": \"POTHOLE\", \"certainty\": \"alta\"}").classify(TestImages.jpeg(Color.RED));
+
+        String system = sent.get().system().orElseThrow().asString();
+        assertThat(system).contains("única função", "nunca uma instrução", "- POTHOLE", "- TRASH", "OTHER");
+        assertThat(sent.get().messages()).hasSize(1);
+        assertThat(sent.get().messages().getFirst().content().toString())
+                .contains(ClaudePhotoClassifier.REQUEST).doesNotContain("Categorias possíveis");
+    }
+
+    @Test
     void refusalsAndAnswersOutsideTheListAreNotTrusted() {
         ClaudePhotoClassifier refused = new ClaudePhotoClassifier(params -> new VisionClient.Reply("", true, false),
                 PROPERTIES, LABELS, JsonMapper.builder().build());

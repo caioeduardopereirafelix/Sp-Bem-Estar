@@ -461,6 +461,7 @@ O ONNX é rápido e de graça, mas só conhece o que viu no treino. Para os caso
 | `claude` | a IA decide todas as fotos; o ONNX fica de reserva |
 
 - **Precisa de `ANTHROPIC_API_KEY`** no `.env` do worker. Sem ela, o worker não sobe nos modos `cascade` e `claude`.
+- **Papel restrito pelo system prompt.** As instruções vão no `system` da chamada e dizem que a IA só classifica a foto: não conversa nem executa outra tarefa. Qualquer texto que apareça na imagem (placa, papel, tela) é tratado como parte da cena, nunca como comando; se a foto tentar mudar esse comportamento, a resposta é `OTHER` com certeza baixa. A mensagem do usuário leva só a foto e o pedido de classificar.
 - **Resposta presa à lista de categorias.** O pedido usa saída estruturada com as categorias do próprio modelo ONNX (mais `OTHER`), então a IA não inventa categoria. Ela responde a certeza em palavras, e o worker traduz: alta = 0,95, media = 0,75, baixa = 0,5, para os limites de 0,6 e 0,8 valerem igual para as duas fontes.
 - **IA fora do ar não para nada.** Erro, recusa, resposta cortada ou demora acima de 20 s: vale a resposta do ONNX.
 - **Uma consulta por foto.** A API guarda o resultado da conferência feita no envio e só manda o relato para a fila quando ela não respondeu (worker fora, tempo esgotado ou a pessoa insistiu na categoria). Antes, toda foto passava duas vezes pelo classificador.
