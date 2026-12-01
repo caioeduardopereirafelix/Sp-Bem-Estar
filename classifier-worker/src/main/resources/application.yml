@@ -71,3 +71,7 @@ classifier:
   model-version: ${CLASSIFIER_MODEL_VERSION:dev}
   model-sha256: ${CLASSIFIER_MODEL_SHA256:}
   confirm-timeout: 5s
+  ai:
+    provider: ${CLASSIFIER_PROVIDER:onnx}
+    threshold: ${CLASSIFIER_CASCADE_THRESHOLD:0.8}
+    model: ${CLASSIFIER_AI_MODEL:claude-opus-5-5}

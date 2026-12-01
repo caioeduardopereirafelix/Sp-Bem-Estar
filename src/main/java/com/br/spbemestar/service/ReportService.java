@@ -36,6 +36,7 @@ public class ReportService {
     private final PhotoStorage photoStorage;
     private final PhotoPrecheck photoPrecheck;
     private final PhotoPrecheckProperties precheckProperties;
+    private final ClassificationService classification;
     private final ReporterHasher reporterHasher;
     private final TransactionTemplate transaction;
     private final MeterRegistry meters;
@@ -55,16 +56,18 @@ public class ReportService {
         }
 
         ExifStripper.SanitizedPhoto sanitized = exifStripper.strip(photo);
+        Optional<PhotoPrecheck.Prediction> prediction = Optional.empty();
         if (confirmCategory) {
             precheckOutcome("insisted");
         } else {
-            precheck(categoryCode, sanitized);
+            prediction = precheck(categoryCode, sanitized);
         }
         String photoId = photoStorage.store(sanitized);
+        Optional<PhotoPrecheck.Prediction> seen = prediction;
 
         try {
             ReportResult result = transaction.execute(
-                    status -> persist(reporterHash, categoryCode, latitude, longitude, photoId));
+                    status -> persist(reporterHash, categoryCode, latitude, longitude, photoId, seen));
             meters.counter("spbemestar.reports.received", "category", categoryCode).increment();
             return result;
         } catch (RuntimeException e) {
@@ -73,22 +76,22 @@ public class ReportService {
         }
     }
 
-    private void precheck(String categoryCode, ExifStripper.SanitizedPhoto sanitized) {
+    private Optional<PhotoPrecheck.Prediction> precheck(String categoryCode, ExifStripper.SanitizedPhoto sanitized) {
         Optional<PhotoPrecheck.Prediction> prediction = photoPrecheck.classify(sanitized.content(), sanitized.contentType());
         if (prediction.isEmpty()) {
-            return;
+            return prediction;
         }
         PhotoPrecheck.Prediction seen = prediction.get();
         if (seen.category().equals(categoryCode) || seen.confidence() < precheckProperties.rejectConfidence()) {
             precheckOutcome("passed");
-            return;
+            return prediction;
         }
         boolean notAProblem = PhotoPrecheck.NOT_A_PROBLEM.equals(seen.category());
         String predictedName = notAProblem ? null
                 : categories.findByCodeAndActiveTrue(seen.category()).map(Category::getName).orElse(null);
         if (!notAProblem && predictedName == null) {
             precheckOutcome("passed");
-            return;
+            return prediction;
         }
         precheckOutcome("rejected");
         throw new PhotoCategoryMismatchException(categoryCode, seen.category(), predictedName, seen.confidence());
@@ -99,7 +102,7 @@ public class ReportService {
     }
 
     private ReportResult persist(String reporterHash, String categoryCode, double latitude, double longitude,
-                                 String photoId) {
+                                 String photoId, Optional<PhotoPrecheck.Prediction> prediction) {
         Category category = categories.findByCodeAndActiveTrue(categoryCode)
                 .orElseThrow(() -> new UnknownCategoryException(categoryCode));
         Instant now = Instant.now(clock).truncatedTo(ChronoUnit.MICROS);
@@ -110,11 +113,15 @@ public class ReportService {
         Report report = reports.save(
                 Report.of(issue, category, GeoPoints.of(latitude, longitude), photoId, reporterHash, now));
 
-        outbox.append(report.getId(), REPORT_CREATED, Map.of(
-                "reportId", report.getId(),
-                "issueId", issue.getId(),
-                "category", category.getCode(),
-                "photoId", photoId), now);
+        if (prediction.isPresent()) {
+            classification.apply(report.getId(), prediction.get().category(), prediction.get().confidence());
+        } else {
+            outbox.append(report.getId(), REPORT_CREATED, Map.of(
+                    "reportId", report.getId(),
+                    "issueId", issue.getId(),
+                    "category", category.getCode(),
+                    "photoId", photoId), now);
+        }
         priority.recalculate(issue.getId());
 
         return new ReportResult(report.getId(), issue.getId(), dedup.created(),
