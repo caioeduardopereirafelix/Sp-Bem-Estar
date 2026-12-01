@@ -56,7 +56,6 @@
             <nav class="tabs" aria-label="Seções">
                 <button type="button" class="tab" data-goto="explore" aria-current="page">Mapa</button>
                 <button type="button" class="tab" data-goto="mine">Meus relatos <span class="badge" id="mine-count"></span></button>
-                <button type="button" class="tab" data-goto="operator" id="operator-tab" hidden>Prefeitura</button>
                 <button type="button" class="tab" data-goto="more">Mais</button>
             </nav>
             <button type="button" class="account-chip" id="account-chip">
@@ -68,7 +67,7 @@
 
     <div class="views">
         <section class="view" data-view="explore">
-            <h1 class="visually-hidden">Viu um problema na rua? Avise a prefeitura.</h1>
+            <h1 class="visually-hidden">Viu um problema na rua? Relate no mapa.</h1>
             <button type="button" class="report-pill" id="report-begin">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
                 <span>Relatar um problema</span>
@@ -76,12 +75,7 @@
             <div class="chips" id="category-chips" role="group" aria-label="Filtrar por tipo de problema"></div>
 
             <h2 class="section-title" id="issue-count" aria-live="polite">Problemas nesta área</h2>
-            <div class="segmented" role="group" aria-label="Situação dos problemas">
-                <button type="button" data-status="" aria-pressed="true">Em aberto</button>
-                <button type="button" data-status="RESOLVED" aria-pressed="false">Resolvidos</button>
-            </div>
-            <ul class="status-key" aria-label="Como ler os marcadores" id="status-key"></ul>
-            <p class="lede">Buraco, lixo, poste apagado: relate com uma foto e acompanhe até ser resolvido. Para entrar, só o e-mail.</p>
+            <p class="lede">Buraco, lixo, poste apagado: relate com uma foto e veja no mapa o que já foi relatado perto de você. Para entrar, só o e-mail.</p>
         </section>
 
         <section class="view" data-view="report" hidden>
@@ -158,25 +152,17 @@
             <h1 class="view-title" id="sent-title">Relato enviado</h1>
             <p class="lede" id="sent-text"></p>
             <p class="photo-check" id="sent-check" role="status" hidden></p>
-            <div class="push-box" hidden>
-                <p data-push-status></p>
-                <button type="button" class="button" data-push-toggle hidden></button>
-            </div>
             <div class="stack">
-                <button type="button" class="cta" data-goto="mine">Acompanhar meus relatos</button>
+                <button type="button" class="cta" data-goto="mine">Ver meus relatos</button>
                 <button type="button" class="button" data-goto="explore">Voltar ao mapa</button>
             </div>
         </section>
 
         <section class="view" data-view="mine" hidden>
             <h1 class="view-title">Meus relatos</h1>
-            <p class="lede" id="my-reports-hint">Os relatos que você enviar aparecem aqui, em qualquer aparelho em que entrar, com o andamento de cada um.</p>
+            <p class="lede" id="my-reports-hint">Os relatos que você enviar aparecem aqui, em qualquer aparelho em que entrar.</p>
             <ul class="tracks" id="my-reports-list"></ul>
             <button type="button" class="button" id="my-reports-more" hidden>Mostrar mais</button>
-            <div class="push-box" hidden>
-                <p data-push-status></p>
-                <button type="button" class="button" data-push-toggle hidden></button>
-            </div>
             <button type="button" class="cta" id="mine-empty-cta" data-goto="report-start" hidden>Relatar um problema</button>
             <button type="button" class="cta" id="mine-login" hidden>Entrar com o e-mail</button>
             <p class="message" id="my-reports-message" aria-live="polite"></p>
@@ -205,8 +191,7 @@
                 <button type="button" class="link-button" id="login-change-email">Usar outro e-mail</button>
             </form>
             <p class="message" id="login-message" aria-live="polite"></p>
-            <p class="privacy-note">Quem é da equipe da prefeitura entra aqui também, com o e-mail cadastrado pelo
-                administrador. A prefeitura não vê o seu e-mail nos relatos.
+            <p class="privacy-note">O seu e-mail serve só para entrar e não aparece nos relatos.
                 <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a></p>
         </section>
 
@@ -236,7 +221,7 @@
             <div class="install" id="install-box" hidden>
                 <h2 class="section-title">Instalar o app</h2>
                 <p class="hint" id="install-text">Com o app na tela de início, o mapa abre em tela cheia, como um
-                    aplicativo, e você recebe os avisos dos seus relatos.</p>
+                    aplicativo.</p>
                 <button type="button" class="cta" id="install-button" hidden>Instalar o SP Bem-Estar</button>
             </div>
 
@@ -254,108 +239,6 @@
                 Distritos: <a href="https://geosampa.prefeitura.sp.gov.br" target="_blank" rel="noopener">GeoSampa</a>.
                 População: <a href="https://sidra.ibge.gov.br/tabela/9923" target="_blank" rel="noopener">IBGE, Censo 2022</a>.
             </p>
-        </section>
-
-        <section class="view" data-view="operator" hidden>
-            <div class="view-head">
-                <h1 class="view-title">Prefeitura</h1>
-                <button type="button" class="link-button" id="logout">Sair</button>
-            </div>
-            <p class="hint" id="operator-name"></p>
-            <nav class="subtabs" aria-label="Áreas da prefeitura">
-                <button type="button" data-subview="queue" aria-current="page">Fila</button>
-                <button type="button" data-subview="moderation">Moderação <span class="badge" id="moderation-count"></span></button>
-                <button type="button" data-subview="team" id="team-subtab" hidden>Equipe</button>
-            </nav>
-
-            <div class="subview" data-subview-panel="queue">
-                <p class="hint">Chamados em aberto, do mais urgente para o menos. A prioridade conta pessoas, não relatos.</p>
-                <div class="filters">
-                    <label>Tipo
-                        <select id="queue-category">
-                            <option value="">Todos</option>
-                        </select>
-                    </label>
-                    <label>Situação
-                        <select id="queue-status">
-                            <option value="">Em aberto (todos)</option>
-                            <option value="OPEN">Aberto</option>
-                            <option value="CONFIRMED">Confirmado</option>
-                            <option value="IN_PROGRESS">Em andamento</option>
-                        </select>
-                    </label>
-                </div>
-                <ol class="queue" id="queue-list"></ol>
-                <p class="hint" id="queue-summary" aria-live="polite"></p>
-                <button type="button" class="button" id="queue-more" hidden>Mostrar mais</button>
-
-                <details class="subform">
-                    <summary>Baixar planilha dos chamados</summary>
-                    <form id="export-form">
-                        <p class="hint">Arquivo CSV que o Excel abre direto, para levar ao sistema da prefeitura ou a
-                            relatórios. Só dados dos chamados: nada de quem relatou.</p>
-                        <div class="filters">
-                            <label>Tipo
-                                <select name="category" id="export-category">
-                                    <option value="">Todos</option>
-                                </select>
-                            </label>
-                            <label>Situação
-                                <select name="status">
-                                    <option value="">Todas</option>
-                                    <option value="OPEN">Aberto</option>
-                                    <option value="CONFIRMED">Confirmado</option>
-                                    <option value="IN_PROGRESS">Em andamento</option>
-                                    <option value="RESOLVED">Resolvido</option>
-                                </select>
-                            </label>
-                        </div>
-                        <div class="filters">
-                            <label>Relatado de
-                                <input type="date" name="from">
-                            </label>
-                            <label>até
-                                <input type="date" name="to">
-                            </label>
-                        </div>
-                        <button type="submit" class="button primary">Baixar planilha</button>
-                    </form>
-                    <p class="message" id="export-message" aria-live="polite"></p>
-                </details>
-            </div>
-
-            <div class="subview" data-subview-panel="moderation" hidden>
-                <p class="hint">Relatos em que o classificador de imagens discordou do tipo ou ficou em dúvida.</p>
-                <ul class="moderation" id="moderation-list"></ul>
-                <button type="button" class="button" id="moderation-more" hidden>Mostrar mais</button>
-                <p class="message" id="moderation-message" aria-live="polite"></p>
-            </div>
-
-            <div class="subview" data-subview-panel="team" hidden>
-                <p class="hint">Quem pode alterar status e moderar. Desativar corta o acesso na hora.</p>
-                <ul class="queue" id="team-list"></ul>
-                <details class="subform">
-                    <summary>Cadastrar pessoa na equipe</summary>
-                    <form id="team-form">
-                        <label>Nome
-                            <input type="text" name="name" maxlength="100" required>
-                        </label>
-                        <label>E-mail
-                            <input type="email" name="email" autocomplete="off" required>
-                        </label>
-                        <label>Papel
-                            <select name="role">
-                                <option value="OPERATOR">Operador</option>
-                                <option value="ADMIN">Administrador (também cadastra a equipe)</option>
-                            </select>
-                        </label>
-                        <button type="submit" class="button primary">Cadastrar</button>
-                        <p class="hint">Sem senha: a pessoa toca em Entrar, no alto do app, usa esse e-mail e recebe um código na hora.</p>
-                    </form>
-                </details>
-                <p class="message" id="team-message" aria-live="polite"></p>
-            </div>
-
         </section>
     </div>
 </aside>

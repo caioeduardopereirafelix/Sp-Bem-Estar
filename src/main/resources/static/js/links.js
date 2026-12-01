@@ -3,7 +3,7 @@ import {map} from './mapview.js';
 import {setSheet, showView} from './sheet.js';
 import {setFollow} from './location.js';
 import {loadIssues, openIssue, renderCategoryChips} from './issues.js';
-import {loadMyReports, setMyReportsMessage} from './mine.js';
+import {setMyReportsMessage} from './mine.js';
 
 export function openShortcut() {
     const params = new URLSearchParams(location.search);
@@ -20,14 +20,6 @@ export function openShortcut() {
     }
 }
 
-navigator.serviceWorker?.addEventListener('message', (event) => {
-    if (event.data?.type === 'issue-status') {
-        loadMyReports().catch(() => {});
-    } else if (event.data?.type === 'open-issue') {
-        openIssueById(event.data.issueId);
-    }
-});
-
 async function openIssueById(id) {
     if (!Number.isInteger(Number(id)) || Number(id) <= 0) {
         return;
@@ -35,7 +27,7 @@ async function openIssueById(id) {
     try {
         const issue = await api(`/issues/${Number(id)}`);
         await focusIssue({id: issue.id, latitude: issue.latitude, longitude: issue.longitude,
-            status: issue.status, category: issue.category});
+            category: issue.category});
     } catch (error) {
         setMyReportsMessage(`Chamado #${Number(id)}: ${error.message}`, 'error');
     }
@@ -52,13 +44,6 @@ export function openLinkedIssue() {
 
 export async function focusIssue(item) {
     setFollow(false);
-    const resolved = item.status === 'RESOLVED';
-    if (item.status && (state.filters.status === 'RESOLVED') !== resolved) {
-        state.filters.status = resolved ? 'RESOLVED' : '';
-        document.querySelectorAll('.segmented [data-status]').forEach((b) => {
-            b.setAttribute('aria-pressed', String(b.dataset.status === state.filters.status));
-        });
-    }
     if (item.category && state.filters.category && state.filters.category !== item.category) {
         state.filters.category = '';
         renderCategoryChips();

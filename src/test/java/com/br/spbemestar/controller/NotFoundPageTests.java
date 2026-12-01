@@ -1,9 +1,6 @@
 package com.br.spbemestar.controller;
 
-import com.br.spbemestar.TestOperators;
 import com.br.spbemestar.TestcontainersConfiguration;
-import com.br.spbemestar.repository.AppUserRepository;
-import com.br.spbemestar.service.AuthService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -24,8 +21,6 @@ class NotFoundPageTests {
     static final String BROWSER = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
 
     @Autowired MockMvcTester mvc;
-    @Autowired AuthService auth;
-    @Autowired AppUserRepository users;
 
     @Test
     void aMissingPageShowsTheNotFoundPageInTheBrowser() {
@@ -51,13 +46,10 @@ class NotFoundPageTests {
 
     @Test
     void openingUnknownPagesDoesNotOpenProtectedRoutes() {
-        assertThat(mvc.get().uri("/api/v1/issues/queue").exchange()).hasStatus(HttpStatus.UNAUTHORIZED);
-        assertThat(mvc.get().uri("/api/v1/operators").exchange()).hasStatus(HttpStatus.UNAUTHORIZED);
-        assertThat(mvc.get().uri("/api/v1/ceo/dashboard").exchange()).hasStatus(HttpStatus.UNAUTHORIZED);
         assertThat(mvc.get().uri("/actuator/env").header(HttpHeaders.ACCEPT, BROWSER).exchange())
                 .hasStatus(HttpStatus.UNAUTHORIZED);
         assertThat(mvc.post().uri("/pagina-que-nao-existe").exchange()).hasStatus(HttpStatus.UNAUTHORIZED);
-        assertThat(mvc.get().uri("/api/v1/issues/queue").header(HttpHeaders.ACCEPT, BROWSER)
-                .header(HttpHeaders.AUTHORIZATION, TestOperators.bearer(auth, users)).exchange()).hasStatusOk();
+        assertThat(mvc.get().uri("/ceo.html").header(HttpHeaders.ACCEPT, BROWSER).exchange())
+                .hasStatus(HttpStatus.NOT_FOUND);
     }
 }

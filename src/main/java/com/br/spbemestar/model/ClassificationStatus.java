@@ -1,14 +1,9 @@
 package com.br.spbemestar.model;
 
-import java.util.EnumSet;
-import java.util.Set;
-
 public enum ClassificationStatus {
 
     PENDING,
     AGREED,
     MISMATCH,
-    LOW_CONFIDENCE;
-
-    public static final Set<ClassificationStatus> NEEDS_REVIEW = EnumSet.of(MISMATCH, LOW_CONFIDENCE);
+    LOW_CONFIDENCE
 }

@@ -22,7 +22,7 @@ function renderInstall() {
     if (isIos) {
         document.getElementById('install-text').textContent = 'No iPhone: toque em Compartilhar (o quadrado com a '
             + 'seta para cima, na barra do Safari) e depois em "Adicionar à Tela de Início". O mapa passa a abrir '
-            + 'como um aplicativo, e você pode ligar os avisos dos seus relatos.';
+            + 'como um aplicativo.';
         box.hidden = false;
         button.hidden = true;
         return;

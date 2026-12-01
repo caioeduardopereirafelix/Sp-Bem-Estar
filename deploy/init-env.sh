@@ -2,8 +2,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-if [ $# -lt 3 ]; then
-    sed -n '3,4p' "$0"
+if [ $# -lt 2 ]; then
+    echo "Uso: ./init-env.sh dominio e-mail-de-contato [\"Nome do órgão\"]" >&2
     exit 1
 fi
 if [ -e .env ]; then
@@ -12,16 +12,9 @@ if [ -e .env ]; then
 fi
 command -v openssl >/dev/null || { echo "Instale o openssl." >&2; exit 1; }
 
-domain="$1"; contact="$2"; admin="$3"; controller="${4:-}"
+domain="$1"; contact="$2"; controller="${3:-}"
 secret() { openssl rand -base64 48 | tr -d '\n'; }
 password() { openssl rand -base64 24 | tr -d '/+=\n' | cut -c1-24; }
-b64url() { base64 | tr -d '\n=' | tr '/+' '_-'; }
-
-key=$(mktemp)
-trap 'rm -f "$key"' EXIT
-openssl ecparam -name prime256v1 -genkey -noout -out "$key" 2>/dev/null
-vapid_private=$(openssl ec -in "$key" -outform DER 2>/dev/null | tail -c +8 | head -c 32 | b64url)
-vapid_public=$(openssl ec -in "$key" -pubout -outform DER 2>/dev/null | tail -c 65 | b64url)
 
 umask 077 # só o dono lê o .env
 sed -e "s|^DOMAIN=.*|DOMAIN=$domain|" \
@@ -32,10 +25,6 @@ sed -e "s|^DOMAIN=.*|DOMAIN=$domain|" \
     -e "s|^REDIS_PASSWORD=.*|REDIS_PASSWORD=$(password)|" \
     -e "s|^JWT_SECRET=.*|JWT_SECRET=$(secret)|" \
     -e "s|^REPORTER_HASH=.*|REPORTER_HASH=$(secret)|" \
-    -e "s|^OPERATOR_EMAIL=.*|OPERATOR_EMAIL=$admin|" \
-    -e "s|^PUSH_VAPID_PUBLIC_KEY=.*|PUSH_VAPID_PUBLIC_KEY=$vapid_public|" \
-    -e "s|^PUSH_VAPID_PRIVATE_KEY=.*|PUSH_VAPID_PRIVATE_KEY=$vapid_private|" \
-    -e "s|^PUSH_VAPID_SUBJECT=.*|PUSH_VAPID_SUBJECT=mailto:$contact|" \
     -e "s|^PRIVACY_CONTROLLER=.*|PRIVACY_CONTROLLER=$controller|" \
     -e "s|^PRIVACY_CONTACT=.*|PRIVACY_CONTACT=$contact|" \
     -e "s|^METRICS_PASSWORD=.*|METRICS_PASSWORD=$(password)|" \
@@ -44,6 +33,5 @@ sed -e "s|^DOMAIN=.*|DOMAIN=$domain|" \
     .env.example > .env
 
 echo "deploy/.env criado."
-echo "Administrador: $admin (entra com o código que chega nesse e-mail)"
 echo "Antes de subir, preencha BREVO_API_KEY e MAIL_FROM no deploy/.env: é por eles que o código sai."
 echo "Guarde a RESTIC_PASSWORD do deploy/.env num gerenciador de senhas, fora deste servidor: sem ela, o backup externo não abre."

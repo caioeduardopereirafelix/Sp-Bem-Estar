@@ -208,7 +208,7 @@ function showSuggestion(problem) {
         accept.hidden = false;
     }
     document.getElementById('suggestion-insist').textContent =
-        `Enviar como ${categoryLabel(chosen)} mesmo assim (a prefeitura confere)`;
+        `Enviar como ${categoryLabel(chosen)} mesmo assim`;
     suggestion.hidden = false;
     reportForm.querySelector('[type="submit"]').hidden = true;
     suggestion.scrollIntoView({block: 'nearest'});
@@ -277,7 +277,7 @@ reportForm.addEventListener('submit', async (event) => {
         resetReport();
         document.getElementById('sent-title').textContent = 'Relato enviado. Obrigado!';
         document.getElementById('sent-text').textContent = result.newIssue
-            ? `Você abriu o chamado #${result.issueId}. A prefeitura vê o seu relato na fila de atendimento.`
+            ? `Você abriu o chamado #${result.issueId}. Ele já aparece no mapa para todo mundo.`
             : `Este problema já estava no mapa (chamado #${result.issueId}): o seu relato soma a ${others === 1
                 ? 'outro relato' : `outros ${numberFormat.format(others)} relatos`} e aumenta a prioridade.`;
         showView('sent');
@@ -315,13 +315,11 @@ function photoCheckMessage(check, chosen) {
             return {kind: 'success', text: `A foto confere: é ${categoryLabel(chosen)} mesmo.`};
         case 'MISMATCH':
             return check.predictedCategory === 'OTHER'
-                ? {kind: 'warning', text: 'A foto não parece mostrar um problema de rua. A prefeitura vai conferir '
-                        + 'este relato, e ele pode ser recusado.'}
+                ? {kind: 'warning', text: 'A foto não parece mostrar um problema de rua.'}
                 : {kind: 'warning', text: `A foto parece ser de ${categoryLabel(check.predictedCategory)}, e não de `
-                        + `${categoryLabel(chosen)}. A prefeitura vai conferir o tipo do relato.`};
+                        + `${categoryLabel(chosen)}.`};
         case 'LOW_CONFIDENCE':
-            return {kind: 'warning', text: `Não deu para confirmar pela foto que é ${categoryLabel(chosen)}. `
-                    + 'A prefeitura vai conferir o relato.'};
+            return {kind: 'warning', text: `Não deu para confirmar pela foto que é ${categoryLabel(chosen)}.`};
         default:
             return null;
     }

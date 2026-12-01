@@ -1,10 +1,8 @@
 package com.br.spbemestar.service;
 
-import com.br.spbemestar.TestOperators;
 import com.br.spbemestar.TestPhotos;
 import com.br.spbemestar.TestReporters;
 import com.br.spbemestar.TestcontainersConfiguration;
-import com.br.spbemestar.repository.AppUserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -23,8 +21,6 @@ class PriorityServiceTests {
     @Autowired ReportService reportService;
     @Autowired PriorityService priorityService;
     @Autowired JdbcTemplate jdbc;
-    @Autowired AuthService auth;
-    @Autowired AppUserRepository users;
 
     @Test
     void priorityGrowsLogarithmicallyWithPeople() {
@@ -68,11 +64,13 @@ class PriorityServiceTests {
     void rejectedReportsDoNotCount() {
         Long issueId = report(UUID.randomUUID(), "POTHOLE", -21.50, -45.00);
         report(UUID.randomUUID(), "POTHOLE", -21.50, -45.00);
+        Long moderator = jdbc.queryForObject("""
+                INSERT INTO app_user (email, name, role) VALUES (?, 'Moderador', 'OPERATOR') RETURNING id
+                """, Long.class, UUID.randomUUID() + "@teste.com.br");
         jdbc.update("""
-                UPDATE report SET moderation_status = 'REJECTED', moderated_at = now(),
-                       moderated_by = ?
+                UPDATE report SET moderation_status = 'REJECTED', moderated_at = now(), moderated_by = ?
                 WHERE id = (SELECT max(id) FROM report WHERE issue_id = ?)
-                """, operatorId(), issueId);
+                """, moderator, issueId);
 
         priorityService.recalculateOpenIssues();
 
@@ -92,8 +90,7 @@ class PriorityServiceTests {
     @Test
     void resolvedIssuesAreNotRecalculated() {
         Long issueId = report("POTHOLE", -21.20, -45.00);
-        jdbc.update("UPDATE issue SET status = 'RESOLVED', resolved_at = now(), priority_score = 0 WHERE id = ?",
-                issueId);
+        jdbc.update("UPDATE issue SET status = 'RESOLVED', resolved_at = now(), priority_score = 0 WHERE id = ?", issueId);
 
         priorityService.recalculateOpenIssues();
 
@@ -106,11 +103,6 @@ class PriorityServiceTests {
 
     private Long report(UUID reporter, String category, double lat, double lon) {
         return reportService.create(reporter, category, lat, lon, TestPhotos.jpeg()).issueId();
-    }
-
-    private Long operatorId() {
-        TestOperators.bearer(auth, users);
-        return users.findByEmail(TestOperators.EMAIL).orElseThrow().getId();
     }
 
     private int column(Long issueId, String column) {

@@ -501,55 +501,6 @@ a {
     font-weight: 700;
 }
 
-.segmented {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    padding: 3px;
-    gap: 3px;
-    background: var(--raised);
-    border: 1px solid var(--hairline);
-    border-radius: 10px;
-}
-
-.segmented button {
-    font: inherit;
-    font-size: 15px;
-    min-height: 40px;
-    border: none;
-    border-radius: 7px;
-    background: none;
-    color: var(--text-secondary);
-    cursor: pointer;
-}
-
-.segmented button[aria-pressed="true"] {
-    background: var(--surface);
-    color: var(--text-primary);
-    font-weight: 700;
-    box-shadow: 0 0 0 1px var(--border);
-}
-
-.status-key {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 14px;
-    font-size: 14px;
-    color: var(--text-secondary);
-}
-
-.status-key li, .status-label {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-}
-
-.status-label {
-    font-weight: 700;
-}
-
 .steps {
     list-style: none;
     margin: 0;
@@ -761,21 +712,6 @@ a {
     stroke-linejoin: round;
 }
 
-.push-box {
-    width: 100%;
-    display: grid;
-    gap: 8px;
-    justify-items: start;
-    padding: 14px;
-    border-radius: 10px;
-    background: var(--accent-soft);
-}
-
-.push-box p {
-    margin: 0;
-    font-size: 15px;
-}
-
 .tracks {
     list-style: none;
     margin: 0;
@@ -825,79 +761,6 @@ a {
 }
 
 .track-meta {
-    font-size: 14px;
-    color: var(--text-secondary);
-}
-
-.track-line {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-}
-
-.track-line li {
-    position: relative;
-    display: grid;
-    justify-items: center;
-    gap: 4px;
-    font-size: 12px;
-    line-height: 1.2;
-    text-align: center;
-    color: var(--text-muted);
-}
-
-.track-line li::before {
-    content: "";
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    border: 2px solid var(--hairline);
-    background: var(--surface);
-    position: relative;
-    z-index: 1;
-}
-
-.track-line li + li::after {
-    content: "";
-    position: absolute;
-    top: 6px;
-    right: 50%;
-    width: 100%;
-    height: 2px;
-    background: var(--hairline);
-}
-
-.track-line li.reached {
-    color: var(--text-secondary);
-}
-
-.track-line li.reached::before {
-    background: var(--accent);
-    border-color: var(--accent);
-}
-
-.track-line li.reached::after {
-    background: var(--accent);
-}
-
-.track-line li.current {
-    color: var(--text-primary);
-    font-weight: 700;
-}
-
-.track-line li.current::before {
-    width: 18px;
-    height: 18px;
-    margin-top: -2px;
-    background: var(--step-color, var(--accent));
-    border: 3px solid var(--surface);
-    box-shadow: 0 0 0 2px var(--step-color, var(--accent));
-}
-
-.track-note {
-    margin: 0;
     font-size: 14px;
     color: var(--text-secondary);
 }
@@ -975,49 +838,6 @@ select, input[type="text"], input[type="email"], input[type="password"], input[t
     flex-wrap: wrap;
 }
 
-.subform summary {
-    cursor: pointer;
-    color: var(--accent);
-    font-size: 15px;
-    min-height: 32px;
-}
-
-.subform form {
-    margin-top: 8px;
-}
-
-.subtabs {
-    display: flex;
-    gap: 6px;
-    overflow-x: auto;
-    scrollbar-width: none;
-}
-
-.subtabs button {
-    flex: none;
-    font: inherit;
-    font-size: 14px;
-    min-height: 36px;
-    padding: 4px 12px;
-    border-radius: 999px;
-    border: 1px solid var(--border);
-    background: var(--surface);
-    color: var(--text-secondary);
-    cursor: pointer;
-}
-
-.subtabs button[aria-current="page"] {
-    background: var(--text-primary);
-    border-color: var(--text-primary);
-    color: var(--surface);
-    font-weight: 700;
-}
-
-.subview {
-    display: grid;
-    gap: 10px;
-}
-
 .badge {
     display: inline-block;
     min-width: 20px;
@@ -1035,100 +855,8 @@ select, input[type="text"], input[type="email"], input[type="password"], input[t
     display: none;
 }
 
-.queue, .moderation {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    gap: 8px;
-}
-
-.queue-item {
-    width: 100%;
-    display: grid;
-    grid-template-columns: 24px 1fr;
-    gap: 8px;
-    align-items: start;
-    text-align: left;
-    font: inherit;
-    color: var(--text-primary);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 10px;
-    cursor: pointer;
-}
-
-.queue-item:hover, .queue-item:focus-visible, .track:not(:disabled):hover {
+.track:not(:disabled):hover {
     border-color: var(--accent);
-}
-
-.queue-rank {
-    color: var(--text-muted);
-    font-variant-numeric: tabular-nums;
-}
-
-.queue-body, .moderation-body {
-    display: grid;
-    gap: 2px;
-    font-size: 14px;
-    min-width: 0;
-}
-
-.queue-meta {
-    color: var(--text-secondary);
-}
-
-.team-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    padding: 10px;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    background: var(--surface);
-}
-
-.team-item .queue-meta {
-    overflow-wrap: anywhere;
-}
-
-.team-item > .button, .team-item > .queue-meta {
-    flex-shrink: 0;
-    overflow-wrap: normal;
-}
-
-.team-item.inactive .queue-body {
-    opacity: 0.6;
-}
-
-.moderation-item {
-    display: grid;
-    grid-template-columns: 72px 1fr;
-    gap: 10px;
-    padding: 10px;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    background: var(--surface);
-}
-
-.moderation-item img {
-    width: 72px;
-    height: 72px;
-    object-fit: cover;
-    border-radius: 8px;
-    display: block;
-}
-
-.moderation-item .actions {
-    margin-top: 6px;
-}
-
-.moderation-item .button {
-    min-height: 36px;
-    padding: 4px 10px;
-    font-size: 14px;
 }
 
 .leaflet-container {
@@ -1406,62 +1134,6 @@ select, input[type="text"], input[type="email"], input[type="password"], input[t
     background: var(--page);
 }
 
-.popup-hero.before-after {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 2px;
-}
-
-.before-after a {
-    position: relative;
-    display: block;
-}
-
-.before-after img {
-    width: 100%;
-    height: 150px;
-    object-fit: cover;
-    display: block;
-}
-
-.before-after span {
-    position: absolute;
-    left: 8px;
-    bottom: 8px;
-    padding: 2px 8px;
-    border-radius: 999px;
-    background: rgba(18, 21, 28, 0.8);
-    color: #ffffff;
-    font-size: 13px;
-    font-weight: 700;
-}
-
-.resolution-note {
-    margin: 0;
-    font-size: 14px;
-    color: var(--text-secondary);
-}
-
-.resolve-form {
-    display: grid;
-    gap: 8px;
-    font-size: 14px;
-}
-
-.resolve-form textarea, .resolve-form input[type="file"] {
-    width: 100%;
-    font: inherit;
-}
-
-.resolve-form textarea {
-    padding: 8px;
-    border-radius: 10px;
-    border: 1px solid var(--border);
-    background: var(--page);
-    color: var(--text-primary);
-    resize: vertical;
-}
-
 .suggestion {
     display: grid;
     gap: 10px;
@@ -1528,23 +1200,6 @@ select, input[type="text"], input[type="email"], input[type="password"], input[t
     color: var(--status-progress);
 }
 
-.track-resolution {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-top: 8px;
-    font-size: 14px;
-    color: var(--text-secondary);
-}
-
-.track-resolution img {
-    flex: none;
-    width: 56px;
-    height: 56px;
-    object-fit: cover;
-    border-radius: 8px;
-}
-
 .popup-hero img {
     width: 100%;
     height: 150px;
@@ -1594,24 +1249,6 @@ select, input[type="text"], input[type="email"], input[type="password"], input[t
     color: var(--text-secondary);
 }
 
-.popup-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-}
-
-.popup-actions .button {
-    min-height: 36px;
-    padding: 4px 10px;
-    font-size: 14px;
-}
-
-.popup-section-title {
-    margin: 4px 0 0;
-    font-size: 14px;
-    font-weight: 700;
-}
-
 .selected svg {
     transform: scale(1.35);
     filter: drop-shadow(0 0 0 #ffffff) drop-shadow(0 0 4px rgba(255, 255, 255, 0.9));
@@ -1627,7 +1264,7 @@ select, input[type="text"], input[type="email"], input[type="password"], input[t
     margin-right: 0;
 }
 
-.views .popup-hero, .views .popup-hero img, .views .before-after img {
+.views .popup-hero, .views .popup-hero img {
     height: 180px;
     border-radius: 10px;
     overflow: hidden;
@@ -1635,12 +1272,6 @@ select, input[type="text"], input[type="email"], input[type="password"], input[t
 
 .views .issue-popup h3 {
     font-size: 20px;
-}
-
-.views .popup-actions .button {
-    min-height: 44px;
-    padding: 8px 14px;
-    font-size: 15px;
 }
 
 @media (max-width: 899px) {
@@ -1834,11 +1465,6 @@ body.doc-page {
 .doc li + li {
     margin-top: 6px;
 }
-
-.track-line li.current[data-status="OPEN"] { --step-color: var(--status-open); }
-.track-line li.current[data-status="CONFIRMED"] { --step-color: var(--status-confirmed); }
-.track-line li.current[data-status="IN_PROGRESS"] { --step-color: var(--status-progress); }
-.track-line li.current[data-status="RESOLVED"] { --step-color: var(--status-resolved); }
 
 .code-input {
     font-size: 26px !important;

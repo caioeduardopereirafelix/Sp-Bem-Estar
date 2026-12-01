@@ -6,14 +6,7 @@ import com.br.spbemestar.config.ReporterProperties;
 import com.br.spbemestar.config.SecurityProperties;
 import com.br.spbemestar.dto.ReporterTokenResponse;
 import com.br.spbemestar.exception.InvalidRefreshTokenException;
-import com.br.spbemestar.exception.ReportWithoutReporterException;
-import com.br.spbemestar.exception.ReporterBlockedException;
-import com.br.spbemestar.exception.ResourceNotFoundException;
-import com.br.spbemestar.model.BlockedReporter;
-import com.br.spbemestar.model.Report;
 import com.br.spbemestar.model.ReporterRefreshToken;
-import com.br.spbemestar.repository.BlockedReporterRepository;
-import com.br.spbemestar.repository.ReportRepository;
 import com.br.spbemestar.repository.ReporterRefreshTokenRepository;
 import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
@@ -39,8 +32,6 @@ public class ReporterTokenService {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final ReporterRefreshTokenRepository refreshTokens;
-    private final BlockedReporterRepository blockedReporters;
-    private final ReportRepository reports;
     private final ReporterJwt jwt;
     private final ReporterHasher hasher;
     private final ReporterProperties properties;
@@ -54,7 +45,7 @@ public class ReporterTokenService {
         return issue(reporterId, now());
     }
 
-    @Transactional(noRollbackFor = {InvalidRefreshTokenException.class, ReporterBlockedException.class})
+    @Transactional(noRollbackFor = InvalidRefreshTokenException.class)
     public ReporterTokenResponse refresh(String refreshToken) {
         Instant now = now();
         ReporterRefreshToken current = refreshTokens.findByTokenHash(ReporterHasher.tokenHash(refreshToken))
@@ -68,32 +59,9 @@ public class ReporterTokenService {
         if (current.isExpired(now)) {
             throw new InvalidRefreshTokenException();
         }
-        if (isBlocked(current.getReporterId())) {
-            refreshTokens.revokeAllOf(current.getReporterId(), now);
-            event("refresh_blocked");
-            throw new ReporterBlockedException();
-        }
         current.markUsed(now);
         event("refreshed");
         return issue(current.getReporterId(), now);
-    }
-
-    public boolean isBlocked(UUID reporterId) {
-        return blockedReporters.existsById(hasher.reporterHash(reporterId));
-    }
-
-    @Transactional
-    public void blockAuthorOf(Long reportId, Long operatorId) {
-        Report report = reports.findById(reportId).orElseThrow(() -> new ResourceNotFoundException("Relato", reportId));
-        String reporterHash = report.getReporterHash();
-        if (reporterHash == null) {
-            throw new ReportWithoutReporterException(reportId);
-        }
-        if (!blockedReporters.existsById(reporterHash)) {
-            blockedReporters.save(BlockedReporter.of(reporterHash, now(), operatorId, reportId));
-            log.info("Autor do relato {} bloqueado pelo operador {}", reportId, operatorId);
-            event("blocked");
-        }
     }
 
     @Scheduled(cron = "${app.reporter.cleanup-cron:0 30 3 * * *}")

@@ -1,7 +1,6 @@
 package com.br.spbemestar.repository;
 
 import com.br.spbemestar.TestcontainersConfiguration;
-import com.br.spbemestar.exception.InvalidStatusTransitionException;
 import com.br.spbemestar.model.Category;
 import com.br.spbemestar.model.ClassificationStatus;
 import com.br.spbemestar.model.Issue;
@@ -40,7 +39,6 @@ class DomainPersistenceTests {
     @Autowired CategoryRepository categories;
     @Autowired NeighborhoodRepository neighborhoods;
     @Autowired IssueRepository issues;
-    @Autowired IssueStatusHistoryRepository history;
     @Autowired ReportRepository reports;
     @Autowired OutboxEventRepository outbox;
 
@@ -100,32 +98,16 @@ class DomainPersistenceTests {
     }
 
     @Test
-    void statusChangeIsRecordedInHistory() {
+    void closedIssueRejectsNewReports() {
         Category pothole = categories.findById("POTHOLE").orElseThrow();
         Issue issue = issues.save(Issue.open(pothole, GeoPoints.of(LAT, LON), null, Instant.now()));
-
-        history.save(issue.changeStatus(IssueStatus.CONFIRMED, Instant.now(), null));
-        history.save(issue.changeStatus(IssueStatus.RESOLVED, Instant.now(), null));
         flushAndClear();
+        em.createNativeQuery("UPDATE issue SET status = 'RESOLVED', resolved_at = now() WHERE id = :id")
+                .setParameter("id", issue.getId()).executeUpdate();
+        Issue closed = issues.findById(issue.getId()).orElseThrow();
 
-        Issue loaded = issues.findById(issue.getId()).orElseThrow();
-        assertThat(loaded.getStatus()).isEqualTo(IssueStatus.RESOLVED);
-        assertThat(loaded.getResolvedAt()).isNotNull();
-        assertThat(history.findByIssueIdOrderByChangedAt(issue.getId()))
-                .extracting(h -> h.getFromStatus() + "->" + h.getToStatus())
-                .containsExactly("OPEN->CONFIRMED", "CONFIRMED->RESOLVED");
-    }
-
-    @Test
-    void resolvedIssueRejectsNewReportsAndTransitions() {
-        Category pothole = categories.findById("POTHOLE").orElseThrow();
-        Issue issue = Issue.open(pothole, GeoPoints.of(LAT, LON), null, Instant.now());
-        issue.changeStatus(IssueStatus.RESOLVED, Instant.now(), null);
-
-        assertThatThrownBy(() -> issue.registerReport(Instant.now()))
+        assertThatThrownBy(() -> closed.registerReport(Instant.now()))
                 .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> issue.changeStatus(IssueStatus.OPEN, Instant.now(), null))
-                .isInstanceOf(InvalidStatusTransitionException.class);
     }
 
     @Test

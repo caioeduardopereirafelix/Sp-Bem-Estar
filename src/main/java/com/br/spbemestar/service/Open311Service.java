@@ -21,6 +21,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
@@ -39,6 +40,7 @@ public class Open311Service {
     static final String REQUESTS_CACHE = "open311-requests";
     static final Duration CACHE_TTL = Duration.ofSeconds(60);
 
+    private static final ZoneId CITY_ZONE = ZoneId.of("America/Sao_Paulo");
     private static final Set<IssueStatus> CLOSED = EnumSet.of(IssueStatus.RESOLVED);
 
     private final CategoryRepository categories;
@@ -148,7 +150,7 @@ public class Open311Service {
             return OffsetDateTime.parse(value.strip()).toInstant();
         } catch (DateTimeParseException e) {
             try {
-                return LocalDate.parse(value.strip()).atStartOfDay(IssueExportService.CITY_ZONE).toInstant();
+                return LocalDate.parse(value.strip()).atStartOfDay(CITY_ZONE).toInstant();
             } catch (DateTimeParseException again) {
                 throw new Open311BadRequestException(name + " precisa estar no formato ISO 8601, por exemplo "
                         + "2026-11-01T00:00:00-03:00.");
@@ -157,7 +159,7 @@ public class Open311Service {
     }
 
     private static String format(Instant instant) {
-        return instant.truncatedTo(ChronoUnit.SECONDS).atZone(IssueExportService.CITY_ZONE)
+        return instant.truncatedTo(ChronoUnit.SECONDS).atZone(CITY_ZONE)
                 .format(DateTimeFormatter.ISO_OFFSET_DATE_TIME);
     }
 
