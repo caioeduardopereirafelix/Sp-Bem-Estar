@@ -23,7 +23,7 @@ export function markerSvg(size = 18) {
 }
 
 export function peopleLabel(reporters) {
-    return reporters === 1 ? '1 pessoa relatou' : `${numberFormat.format(reporters)} pessoas relataram`;
+    return reporters === 1 ? '1 pessoa viu este problema' : `${numberFormat.format(reporters)} pessoas viram este problema`;
 }
 
 export function reportsLabel(reports, reporters) {

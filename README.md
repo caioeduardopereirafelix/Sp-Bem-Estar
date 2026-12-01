@@ -48,8 +48,8 @@ O mapa foi pensado primeiro para o celular: abre em tela cheia, já centralizado
 - Entrar com o e-mail, sem senha: chega um código de 6 números (pelo [Brevo](https://www.brevo.com)), e a sessão fica no aparelho por até 90 dias. Relatar exige entrar; ver o mapa, não. Os relatos aparecem em "Meus relatos" em qualquer aparelho em que a pessoa entrar
 - Reportar um problema com foto, localização e categoria. Antes do relato, um pop-up explica para que serve a localização e leva ao pedido de permissão do aparelho; com a permissão, o ponto vem do GPS, e sem ela o ponto é escolhido no mapa. O marcador pode ser arrastado para corrigir
 - Ver no mapa onde a pessoa está, em tempo real: o mapa segue a seta até ela arrastá-lo, e o botão de centralizar volta a seguir. Com o GPS impreciso, aparece o círculo de precisão. Se a posição vier aproximada (mais de 100 m, como num computador sem GPS), o app convida a pessoa a tocar no mapa onde ela está
-- Visualizar no mapa os problemas relatados, filtrando por categoria, e quantas pessoas relataram cada um
-- **"Ainda está lá?":** no detalhe do chamado, quem está logado diz se o problema continua ou se já foi consertado. Cada pessoa tem um voto por chamado e pode mudá-lo. Com 3 confirmações de conserto (`app.community.fixed-confirmations`), e mais confirmações de conserto do que de "ainda está lá", o chamado vira `RESOLVED`, sai do mapa e aparece como fechado no Open311; um relato novo no mesmo ponto abre outro chamado
+- Visualizar no mapa os problemas relatados, filtrando por categoria, e quantas pessoas viram cada um
+- **"Ainda está lá?":** no detalhe do chamado, quem está logado diz se o problema continua ou se já foi consertado. Cada pessoa tem um voto por chamado e pode mudá-lo. Quem diz "ainda está lá" entra na contagem de pessoas que viram o problema ("7 pessoas viram este problema: 5 relataram com foto, 2 confirmaram"), sem contar duas vezes quem também relatou, e essa contagem sobe a prioridade. Com 3 confirmações de conserto (`app.community.fixed-confirmations`), e mais confirmações de conserto do que de "ainda está lá", o chamado vira `RESOLVED`, sai do mapa e aparece como fechado no Open311; um relato novo no mesmo ponto abre outro chamado
 - **Meus relatos:** ver os relatos enviados com a conta, em qualquer aparelho
 - **Foto recusada com o tipo certo sugerido:** antes de aceitar o relato, a API pergunta ao classificador o que ele vê na foto. Se ele vir, com confiança de 80% ou mais, outro tipo de problema, o envio volta com a sugestão ("A foto parece ser de lixo ou entulho, e não de buraco na rua"), e a pessoa envia com o tipo sugerido, troca a foto ou envia assim mesmo. Se ele não vir problema de rua nenhum, pede outra foto. Com o worker fora do ar, ou sem `CLASSIFIER_URL`, o relato é aceito como antes
 - **Conferência da foto na hora:** logo depois do envio, o app espera alguns segundos pelo classificador e diz se a foto confere com o tipo escolhido, se parece ser de outro tipo ou se não mostra um problema de rua. Sem resposta do classificador, o resultado aparece depois em "Meus relatos"
@@ -126,7 +126,7 @@ Bairros com mais usuários de smartphone reportam mais — o que não significa 
 score = peso_severidade × ln(1 + pessoas) × (1 + dias_em_aberto / 30)
 ```
 
-- **Pessoas, não relatos:** contam os autores distintos dos relatos (pelo `reporter_hash`), sem os rejeitados. Quem reporta o mesmo buraco cinco vezes conta uma, então insistir não fura a fila. Relatos anteriores à identidade anônima não têm autor e contam um cada.
+- **Pessoas, não relatos:** contam os autores distintos dos relatos (pelo `reporter_hash`), sem os rejeitados, mais quem confirmou que o problema ainda está lá. Quem reporta o mesmo buraco cinco vezes conta uma, então insistir não fura a fila. Relatos anteriores à identidade anônima não têm autor e contam um cada.
 - **O `ln`** reduz o efeito de volume bruto.
 - **O fator de idade** impede que chamados antigos sejam esquecidos.
 - **Indicadores de bairro:** a API também calcula a taxa por 10 mil habitantes (dados do IBGE), em `/api/v1/neighborhoods/stats`; o mapa mostra a contagem de abertos.
@@ -186,7 +186,7 @@ Os chamados também saem no **Open311 GeoReport v2**, padrão aberto adotado por
 | `status_notes` | a situação em português e, se resolvido, a nota do conserto |
 | `requested_datetime`, `updated_datetime` | o primeiro relato e a última mudança (relato novo, status ou resolução), em ISO 8601 com o fuso de São Paulo |
 | `lat`, `long`, `address` | o ponto do chamado e o distrito |
-| `description` | quantas pessoas relataram |
+| `description` | quantas pessoas viram o problema (relataram ou confirmaram que ainda está lá) |
 | `agency_responsible` | o órgão responsável (`PRIVACY_CONTROLLER`) |
 | `media_url` | a foto do conserto ou, sem ela, a do primeiro relato aprovado; foto marcada pelo classificador não sai |
 

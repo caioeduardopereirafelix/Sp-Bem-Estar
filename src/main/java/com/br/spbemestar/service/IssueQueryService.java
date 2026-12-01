@@ -49,6 +49,7 @@ public class IssueQueryService {
                 issue.neighborhoodName(),
                 issue.getReportCount(),
                 issue.getReporterCount(),
+                reports.countReporters(id),
                 issue.getPriorityScore(),
                 issue.getFirstReportedAt(),
                 issue.getLastReportedAt(),

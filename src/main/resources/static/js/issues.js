@@ -123,8 +123,7 @@ async function showIssue(id, host, vote = null, note = null) {
             ${heroHtml}
             <h3>${escapeHtml(issue.categoryName)}</h3>
             <ul class="popup-facts">
-                <li>${peopleLabel(issue.reporterCount)}${issue.reportCount !== issue.reporterCount
-                    ? ` (${reportsLabel(issue.reportCount, issue.reporterCount)})` : ''}</li>
+                <li><strong>${peopleLabel(issue.reporterCount)}</strong>${seenDetail(issue)}</li>
                 <li>Primeiro relato ${timeAgo(issue.firstReportedAt)}</li>
                 <li>${escapeHtml(issue.neighborhood ?? 'Fora dos distritos importados')}, chamado #${issue.id}</li>
             </ul>
@@ -137,12 +136,24 @@ async function showIssue(id, host, vote = null, note = null) {
     }
 }
 
+function seenDetail(issue) {
+    const confirmed = issue.reporterCount - issue.photoReporterCount;
+    if (confirmed <= 0) {
+        return issue.reportCount !== issue.photoReporterCount
+            ? `<br>${reportsLabel(issue.reportCount, issue.photoReporterCount)}` : '';
+    }
+    const reported = issue.photoReporterCount === 1 ? '1 relatou com foto' : `${numberFormat.format(issue.photoReporterCount)} relataram com foto`;
+    const stillThere = confirmed === 1 ? '1 confirmou que ainda está lá' : `${numberFormat.format(confirmed)} confirmaram que ainda está lá`;
+    return `<br>${reported}, ${stillThere}`;
+}
+
 function communityHtml(community, vote, note) {
     if (community.resolved) {
         return `<p class="community-done">Consertado: ${numberFormat.format(community.fixed)} ${community.fixed === 1
             ? 'pessoa confirmou' : 'pessoas confirmaram'}.</p>`;
     }
-    const seen = community.lastStillThereAt ? ` Alguém viu o problema ainda lá ${timeAgo(community.lastStillThereAt)}.` : '';
+    const seen = community.lastStillThereAt
+        ? ` Última confirmação de que ainda está lá: ${timeAgo(community.lastStillThereAt)}.` : '';
     return `<h4>Ainda está lá?</h4>
         <p class="hint">${community.fixed} de ${community.fixedNeeded} confirmações de que foi consertado.${seen}</p>
         <div class="community-actions">
