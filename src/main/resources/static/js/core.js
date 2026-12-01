@@ -33,11 +33,9 @@ export function shortName(code, fallback) {
     return SHORT_NAMES[code] ?? fallback ?? code;
 }
 
-export const RATE_COLORS = ['#e3ebf8', '#a9c1e8', '#5f87cc', '#2a5aa8', '#0b3d91'];
+export const DISTRICT_COLORS = ['#e3ebf8', '#a9c1e8', '#5f87cc', '#2a5aa8', '#0b3d91'];
 
 export const numberFormat = new Intl.NumberFormat('pt-BR');
-
-export const rateFormat = new Intl.NumberFormat('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 
 export const dateFormat = new Intl.DateTimeFormat('pt-BR', {dateStyle: 'short', timeStyle: 'short'});
 
@@ -60,7 +58,7 @@ export function timeAgo(value) {
     return dateFormat.format(new Date(value));
 }
 
-export const state = {categories: [], rateBreaks: [], pickedLocation: null, pickMarker: null, loadTimer: null,
+export const state = {categories: [], districtBreaks: [], pickedLocation: null, pickMarker: null, loadTimer: null,
     reporter: null, markers: new Map(), userLocation: null,
     filters: {category: ''}, report: {step: 'where', category: null}};
 

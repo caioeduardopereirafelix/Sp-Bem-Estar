@@ -1,5 +1,5 @@
 import {isDesktop} from './core.js';
-import {bindDistrict, districtStyle} from './districts.js';
+import {districtStyle} from './districts.js';
 
 export const map = L.map('map', {zoomControl: false}).setView([-23.55, -46.63], 12);
 
@@ -70,7 +70,7 @@ addBaseMap();
 
 map.createPane('districts').style.zIndex = 350;
 
-export const districtLayer = L.geoJSON(null, {pane: 'districts', style: districtStyle, onEachFeature: bindDistrict});
+export const districtLayer = L.geoJSON(null, {pane: 'districts', style: districtStyle, interactive: false});
 
 export const issueLayer = L.layerGroup().addTo(map);
 
