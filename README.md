@@ -445,6 +445,28 @@ Enquanto o modelo treinado não existe, dá para ver o fluxo inteiro com o model
 | `classifier.model-version` | `dev` (ou `CLASSIFIER_MODEL_VERSION`) | enviado junto com cada resultado |
 | `classifier.model-sha256` | — (ou `CLASSIFIER_MODEL_SHA256`) | se informado, o worker só sobe se o modelo tiver esse SHA-256; o health mostra o SHA-256 do modelo carregado |
 | `app.classification.min-confidence` (API) | `0.6` | abaixo disso o relato fica marcado como `LOW_CONFIDENCE` |
+| `app.classification.precheck.timeout` (API) | `3s` (ou `CLASSIFIER_PRECHECK_TIMEOUT`) | quanto a API espera a conferência na hora do envio; com a IA ligada, use `10s` |
+| `classifier.ai.provider` | `onnx` (ou `CLASSIFIER_PROVIDER`) | `onnx`, `cascade` ou `claude`; veja a seção seguinte |
+| `classifier.ai.threshold` | `0.8` (ou `CLASSIFIER_CASCADE_THRESHOLD`) | no modo `cascade`, a confiança a partir da qual o ONNX decide sozinho |
+| `classifier.ai.model` | `claude-opus-5-5` (ou `CLASSIFIER_AI_MODEL`) | modelo da Anthropic consultado |
+
+#### Conferência com IA
+
+O ONNX é rápido e de graça, mas só conhece o que viu no treino. Para os casos difíceis, o worker pode perguntar a um modelo de visão da Anthropic (Claude) qual categoria a foto mostra:
+
+| `CLASSIFIER_PROVIDER` | O que acontece |
+|---|---|
+| `onnx` (padrão) | só o modelo local, como antes; nenhuma foto sai do servidor |
+| `cascade` | o ONNX classifica primeiro; com confiança abaixo de `CLASSIFIER_CASCADE_THRESHOLD` (0,8), a IA decide |
+| `claude` | a IA decide todas as fotos; o ONNX fica de reserva |
+
+- **Precisa de `ANTHROPIC_API_KEY`** no `.env` do worker. Sem ela, o worker não sobe nos modos `cascade` e `claude`.
+- **Resposta presa à lista de categorias.** O pedido usa saída estruturada com as categorias do próprio modelo ONNX (mais `OTHER`), então a IA não inventa categoria. Ela responde a certeza em palavras, e o worker traduz: alta = 0,95, media = 0,75, baixa = 0,5, para os limites de 0,6 e 0,8 valerem igual para as duas fontes.
+- **IA fora do ar não para nada.** Erro, recusa, resposta cortada ou demora acima de 20 s: vale a resposta do ONNX.
+- **Uma consulta por foto.** A API guarda o resultado da conferência feita no envio e só manda o relato para a fila quando ela não respondeu (worker fora, tempo esgotado ou a pessoa insistiu na categoria). Antes, toda foto passava duas vezes pelo classificador.
+- **Foto reduzida antes de sair:** no máximo 1280 px no lado maior, em JPEG, o que limita o custo por foto.
+- **Custo e uso.** As métricas `classifier_decided_by_total{source}` (`onnx`, `ai`, `onnx_fallback`) e `classifier_ai_call_seconds{outcome}` mostram quantas fotos foram para a IA e quanto ela demorou. Antes de ligar, a métrica `classifier_confidence` do modo `onnx` já mostra a fração de fotos abaixo de 0,8, que é a fração que iria para a IA.
+- **Privacidade.** Com a IA ligada, as fotos que vão para ela saem do servidor para a Anthropic. Atualize a [página de privacidade](#privacidade-lgpd) e veja o item na [revisão jurídica](docs/revisao-juridica.md) antes de ligar.
 
 ## Deploy em produção (VPS)
 

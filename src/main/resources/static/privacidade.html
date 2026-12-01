@@ -70,7 +70,7 @@
         <ul>
             <li>Mostrar no mapa os problemas relatados e comparar os bairros.</li>
             <li>Juntar relatos do mesmo problema e contar quantas pessoas o relataram.</li>
-            <li>Classificar a foto automaticamente (um modelo próprio, sem envio a outras empresas).</li>
+            <li>Conferir automaticamente se a foto mostra o tipo de problema escolhido.</li>
         </ul>
         <p>O tratamento serve à prestação de um serviço público (LGPD, art. 7º, III, e art. 23). Não vendemos
             dados nem os usamos para publicidade.</p>
@@ -86,6 +86,10 @@
             <li><strong>Brevo:</strong> envia o e-mail com o código de acesso. Recebe o seu e-mail e o texto da
                 mensagem (o código), e mais nada sobre os seus relatos. É uma empresa francesa, então esse envio
                 sai do Brasil.</li>
+            <li><strong>Anthropic:</strong> a foto é conferida primeiro por um modelo próprio, no nosso servidor.
+                Se o órgão ligar a conferência por inteligência artificial, as fotos em que esse modelo tiver dúvida
+                também são enviadas ao Claude, da Anthropic, uma empresa dos Estados Unidos, só para dizer o tipo
+                de problema. Vai só a foto, já sem os metadados, e nenhum dado de quem relatou.</li>
         </ul>
     </section>
 

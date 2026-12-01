@@ -13,6 +13,7 @@ O que muda a cada instalação vem do `.env`: `PRIVACY_CONTROLLER` (o órgão re
    - OpenFreeMap (mapa);
    - cdnjs/Cloudflare (bibliotecas);
    - o Brevo (empresa francesa), que envia o código de acesso e recebe o e-mail de quem entra.
+   - a Anthropic (empresa dos Estados Unidos), só se a conferência por IA estiver ligada (`CLASSIFIER_PROVIDER` diferente de `onnx`): recebe as fotos em que o modelo próprio teve dúvida, sem metadados nem dados de quem relatou. Fotos podem mostrar rostos e placas, apesar do aviso.
 
    Avaliar se o texto atual basta ou se é preciso mais (cláusulas, consentimento, alternativa nacional).
 5. **Prazos de guarda.** O texto diz "enquanto forem úteis" para relatos e fotos. Verificar se a tabela de temporalidade do órgão pede um prazo definido.

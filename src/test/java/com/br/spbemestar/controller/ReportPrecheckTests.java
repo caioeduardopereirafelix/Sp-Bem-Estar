@@ -105,6 +105,32 @@ class ReportPrecheckTests {
         assertThat(send("POTHOLE", -28.06, false)).hasStatus(HttpStatus.CREATED);
     }
 
+    @Test
+    void theAnswerOfThePrecheckIsKeptAndThePhotoIsNotClassifiedAgain() {
+        sees("TRASH", 0.62);
+        assertThat(send("POTHOLE", -28.07, false)).hasStatus(HttpStatus.CREATED);
+        when(precheck.classify(any(), anyString())).thenReturn(Optional.empty());
+        assertThat(send("POTHOLE", -28.08, false)).hasStatus(HttpStatus.CREATED);
+
+        assertThat(classificationAt(-28.07)).isEqualTo("MISMATCH");
+        assertThat(eventsFor(-28.07)).isZero();
+        assertThat(classificationAt(-28.08)).isEqualTo("PENDING");
+        assertThat(eventsFor(-28.08)).isOne();
+    }
+
+    private String classificationAt(double latitude) {
+        return jdbc.queryForObject("""
+                SELECT classification_status FROM report WHERE abs(ST_Y(location::geometry) - ?) < 0.0001
+                """, String.class, latitude);
+    }
+
+    private int eventsFor(double latitude) {
+        return jdbc.queryForObject("""
+                SELECT count(*) FROM outbox_event e JOIN report r ON r.id = e.aggregate_id
+                WHERE e.type = 'ReportCreated' AND abs(ST_Y(r.location::geometry) - ?) < 0.0001
+                """, Integer.class, latitude);
+    }
+
     private void sees(String category, double confidence) {
         when(precheck.classify(any(), anyString()))
                 .thenReturn(Optional.of(new PhotoPrecheck.Prediction(category, confidence)));
