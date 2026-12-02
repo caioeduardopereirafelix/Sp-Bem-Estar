@@ -120,6 +120,10 @@ function onPositionError(error) {
     showToast(text, 10000);
 }
 
+export function knownUserLatLng() {
+    return tracking.manual || tracking.position ? userLatLng() : null;
+}
+
 function userLatLng() {
     if (tracking.manual) {
         return tracking.manual;

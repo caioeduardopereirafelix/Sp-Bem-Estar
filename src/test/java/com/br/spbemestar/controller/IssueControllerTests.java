@@ -55,6 +55,7 @@ class IssueControllerTests {
         assertThat(feature.get("geometry").get("coordinates").get(1).asDouble()).isEqualTo(lat);
         assertThat(feature.get("properties").get("category").asString()).isEqualTo("POTHOLE");
         assertThat(feature.get("properties").get("reportCount").asInt()).isEqualTo(1);
+        assertThat(feature.get("properties").get("photoUrl").asString()).startsWith("/api/v1/photos/");
     }
 
     @Test

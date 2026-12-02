@@ -31,7 +31,8 @@ public class IssueQueryRepository {
             rs.getObject("last_reported_at", OffsetDateTime.class).toInstant(),
             rs.getString("neighborhood_name"),
             rs.getDouble("latitude"),
-            rs.getDouble("longitude"));
+            rs.getDouble("longitude"),
+            rs.getString("photo_id"));
 
     private final NamedParameterJdbcTemplate jdbc;
 
@@ -40,7 +41,8 @@ public class IssueQueryRepository {
                 SELECT i.id, i.category_code, c.name AS category_name, i.status, i.report_count, i.reporter_count,
                        i.priority_score, i.first_reported_at, i.last_reported_at,
                        n.name AS neighborhood_name,
-                       ST_Y(i.location::geometry) AS latitude, ST_X(i.location::geometry) AS longitude
+                       ST_Y(i.location::geometry) AS latitude, ST_X(i.location::geometry) AS longitude,
+                       p.photo_id
                 FROM (
                     SELECT i.id, i.category_code, i.neighborhood_id, i.status, i.report_count, i.reporter_count,
                            i.priority_score, i.first_reported_at, i.last_reported_at, i.location
@@ -72,6 +74,11 @@ public class IssueQueryRepository {
                 ) i
                 JOIN category c ON c.code = i.category_code
                 LEFT JOIN neighborhood n ON n.id = i.neighborhood_id
+                LEFT JOIN LATERAL (
+                    SELECT r.photo_id FROM report r
+                    WHERE r.issue_id = i.id AND r.moderation_status IS DISTINCT FROM 'REJECTED'
+                    ORDER BY r.created_at, r.id LIMIT 1
+                ) p ON true
                 ORDER BY i.priority_score DESC, i.last_reported_at DESC
                 """);
 

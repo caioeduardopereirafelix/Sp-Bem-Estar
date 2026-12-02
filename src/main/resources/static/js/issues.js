@@ -1,7 +1,7 @@
 import {api, canHover, categoryIcon, escapeHtml, isDesktop, numberFormat, shortName, state, timeAgo} from './core.js';
 import {issueLayer, map} from './mapview.js';
 import {showView} from './sheet.js';
-import {centerShowing, mapPadding, setFollow} from './location.js';
+import {centerShowing, knownUserLatLng, mapPadding, setFollow} from './location.js';
 import {markerSvg, peopleLabel, reportsLabel, showToast} from './ui.js';
 import {citizenSignedIn, reporterFetch} from './reporter.js';
 import {openLogin} from './login.js';
@@ -36,6 +36,7 @@ export async function loadIssues() {
     state.loaded = {bounds, zoom: map.getZoom(), truncated: collection.features.length >= 500};
     issueLayer.clearLayers();
     state.markers.clear();
+    nearby.clear();
     for (const feature of collection.features) {
         const [lon, lat] = feature.geometry.coordinates;
         const p = feature.properties;
@@ -50,6 +51,7 @@ export async function loadIssues() {
         marker.on('click', () => openIssue(feature.id, marker));
         issueLayer.addLayer(marker);
         state.markers.set(feature.id, marker);
+        nearby.set(feature.id, {id: feature.id, latlng: L.latLng(lat, lon), ...p});
     }
     renderIssueCount();
 }
@@ -64,7 +66,61 @@ function renderIssueCount() {
         ? 'Nenhum problema relatado nesta área'
         : `${numberFormat.format(count)} ${count === 1 ? 'problema relatado' : 'problemas relatados'} nesta área${
             state.loaded?.truncated ? ' (mostrando parte)' : ''}`;
+    renderNearby(visible);
 }
+
+const NEARBY_LIMIT = 20;
+const nearby = new Map();
+const nearbyList = document.getElementById('nearby-list');
+
+function renderNearby(visible) {
+    const user = knownUserLatLng();
+    const origin = user && visible.pad(0.5).contains(user) ? user : map.getCenter();
+    const items = [...nearby.values()]
+        .filter((item) => visible.contains(item.latlng))
+        .map((item) => ({...item, distance: origin.distanceTo(item.latlng)}))
+        .sort((a, b) => a.distance - b.distance)
+        .slice(0, NEARBY_LIMIT);
+    const hint = document.getElementById('nearby-hint');
+    hint.hidden = items.length === 0;
+    hint.textContent = origin === user
+        ? 'Os mais perto de você primeiro. Toque num problema para ver os detalhes.'
+        : 'Os mais perto do centro do mapa primeiro. Toque num problema para ver os detalhes.';
+    document.getElementById('explore-lede').hidden = items.length > 0;
+    nearbyList.innerHTML = items.map((item) => `<li><button type="button" class="nearby-item" data-id="${item.id}">
+            ${item.photoUrl
+                ? `<img class="nearby-photo" src="${escapeHtml(item.photoUrl)}" alt="" loading="lazy" width="56" height="56">`
+                : `<span class="nearby-photo nearby-icon">${categoryIcon(item.category)}</span>`}
+            <span class="nearby-text">
+                <span class="nearby-title">${escapeHtml(shortName(item.category, item.categoryName))}</span>
+                <span class="nearby-meta">${distanceLabel(item.distance, origin === user)}, ${seenLabel(item.reporterCount)}</span>
+                ${item.neighborhood ? `<span class="nearby-meta">${escapeHtml(item.neighborhood)}</span>` : ''}
+            </span>
+        </button></li>`).join('');
+}
+
+function distanceLabel(meters, fromUser) {
+    const value = meters < 1000
+        ? `${numberFormat.format(Math.max(10, Math.round(meters / 10) * 10))} m`
+        : `${(meters / 1000).toLocaleString('pt-BR', {maximumFractionDigits: 1})} km`;
+    return fromUser ? `A ${value} de você` : `A ${value} do centro`;
+}
+
+function seenLabel(people) {
+    return people === 1 ? '1 pessoa viu' : `${numberFormat.format(people)} pessoas viram`;
+}
+
+nearbyList.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-id]');
+    if (!button) {
+        return;
+    }
+    const id = Number(button.dataset.id);
+    const marker = state.markers.get(id);
+    if (marker) {
+        openIssue(id, marker);
+    }
+});
 
 export function openIssue(id, marker) {
     setFollow(false);

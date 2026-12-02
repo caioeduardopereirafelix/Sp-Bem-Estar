@@ -15,6 +15,7 @@ public record IssueSummary(
         Instant lastReportedAt,
         String neighborhoodName,
         double latitude,
-        double longitude
+        double longitude,
+        String photoId
 ) {
 }
