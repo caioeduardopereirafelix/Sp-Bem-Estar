@@ -92,6 +92,6 @@ export async function reporterFetch(path, options = {}) {
     }
 }
 
-export function sendReport(data) {
-    return reporterFetch('/reports', {method: 'POST', body: data});
+export function sendReport(data, signal) {
+    return reporterFetch('/reports', {method: 'POST', body: data, signal});
 }

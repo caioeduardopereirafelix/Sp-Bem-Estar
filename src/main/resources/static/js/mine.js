@@ -30,7 +30,14 @@ export async function loadMyReports(append = false) {
         return;
     }
     myReports.page = append ? myReports.page + 1 : 0;
-    const result = await reporterFetch(`/reporters/me/reports?page=${myReports.page}&size=10`);
+    const result = await reporterFetch(`/reporters/me/reports?page=${myReports.page}&size=10`).catch((error) => {
+        if (error instanceof TypeError || navigator.onLine === false) {
+            myReports.page = Math.max(0, myReports.page - (append ? 1 : 0));
+            throw new Error('Sem conexão agora. A lista atualiza quando o sinal voltar.');
+        }
+        throw error;
+    });
+    setMyReportsMessage('');
     myReports.items = append ? myReports.items.concat(result.items) : result.items;
     myReports.total = result.total;
     list.innerHTML = myReports.items.map((item, index) => `<li><button type="button" class="track" data-index="${index}"
@@ -55,6 +62,7 @@ export async function loadMyReports(append = false) {
     document.getElementById('my-reports-more').hidden = myReports.items.length >= result.total;
     renderMineEmpty(result.total);
     if (!append) {
+        window.dispatchEvent(new Event('outbox-check'));
         loadImpact().catch(() => {
             document.getElementById('my-impact').hidden = true;
         });
@@ -97,6 +105,13 @@ function renderMineEmpty(total) {
     document.getElementById('mine-empty-cta').hidden = !signedIn || total > 0;
     document.getElementById('mine-login').hidden = signedIn;
 }
+
+window.addEventListener('outbox-change', (event) => {
+    const count = event.detail.count;
+    const line = document.getElementById('my-pending');
+    line.textContent = count === 1 ? '1 relato esperando conexão' : `${numberFormat.format(count)} relatos esperando conexão`;
+    line.hidden = count === 0;
+});
 
 document.getElementById('mine-login').addEventListener('click', () =>
     openLogin('Entre com o seu e-mail para ver os seus relatos.', 'mine'));

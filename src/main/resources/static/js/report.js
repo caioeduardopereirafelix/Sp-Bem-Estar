@@ -1,7 +1,9 @@
 import {categoryIcon, escapeHtml, numberFormat, shortName, state} from './core.js';
 import {map} from './mapview.js';
 import {panel, setSheet, showView} from './sheet.js';
-import {citizenSignedIn, reporterFetch, sendReport} from './reporter.js';
+import {citizenSignedIn, reporterFetch} from './reporter.js';
+import {OFFLINE_NOTICE, enqueueReport, isNetworkError, sendWithTimeout, shrinkPhoto} from './outbox.js';
+import {showToast} from './ui.js';
 import {
     LOW_ACCURACY_METERS, currentPosition, setFollow, setManualLocation, showUserLocation, stopLocationFix, tracking,
     userAccuracy
@@ -298,15 +300,24 @@ extraList.addEventListener('click', (event) => {
 reportForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     const submit = reportForm.querySelector('[type="submit"]');
+    submit.disabled = true;
+    setReportMessage('Preparando as fotos…');
     const data = new FormData(reportForm);
     data.set('latitude', state.pickedLocation.lat.toFixed(6));
     data.set('longitude', state.pickedLocation.lng.toFixed(6));
-    extras.forEach((extra) => data.append('extraPhoto', extra.file, extra.file.name));
+    const photo = data.get('photo');
+    if (photo instanceof File && photo.size > 0) {
+        const smaller = await shrinkPhoto(photo);
+        data.set('photo', smaller, smaller.name);
+    }
+    for (const extra of extras) {
+        const smaller = await shrinkPhoto(extra.file);
+        data.append('extraPhoto', smaller, smaller.name);
+    }
 
-    submit.disabled = true;
     setReportMessage('Enviando…');
     try {
-        const result = await sendReport(data);
+        const result = await sendWithTimeout(data);
         const others = result.issueReportCount - 1;
         const chosen = data.get('category');
         resetReport();
@@ -329,11 +340,30 @@ reportForm.addEventListener('submit', async (event) => {
             openLogin(`${error.message} O relato continua aqui, pronto para enviar.`, 'report-form');
             return;
         }
-        setReportMessage(error.message, 'error');
+        if (isNetworkError(error) && await keepForLater(data)) {
+            return;
+        }
+        setReportMessage(isNetworkError(error) ? 'Sem conexão. Confira o sinal e tente de novo.' : error.message,
+            'error');
     } finally {
         submit.disabled = false;
     }
 });
+
+async function keepForLater(data) {
+    try {
+        await enqueueReport(data);
+    } catch {
+        return false;
+    }
+    resetReport();
+    document.getElementById('sent-title').textContent = 'Relato guardado';
+    document.getElementById('sent-text').textContent = OFFLINE_NOTICE;
+    document.getElementById('sent-check').hidden = true;
+    showView('sent');
+    showToast(OFFLINE_NOTICE);
+    return true;
+}
 
 const PHOTO_CHECK_TRIES = 12;
 

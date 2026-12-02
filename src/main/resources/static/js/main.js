@@ -9,6 +9,7 @@ import {loadIssues, renderCategoryChips, scheduleIssueLoad} from './issues.js';
 import {geolocationPermission, renderCategoryTiles, setReportMessage} from './report.js';
 import {loadMyReports, setMyReportsMessage} from './mine.js';
 import './install.js';
+import {flushOutbox, refreshOutboxCount} from './outbox.js';
 import './search.js';
 import {shouldShowOnboarding, showOnboarding} from './onboarding.js';
 import {openLinkedIssue, openShortcut} from './links.js';
@@ -60,3 +61,5 @@ Promise.all([loadCategories(), loadDistricts(), loadIssues()])
     .catch((error) => setReportMessage(`Não foi possível carregar o mapa: ${error.message}`, 'error'));
 
 loadMyReports().catch((error) => setMyReportsMessage(error.message, 'error'));
+
+refreshOutboxCount().then(() => flushOutbox());
