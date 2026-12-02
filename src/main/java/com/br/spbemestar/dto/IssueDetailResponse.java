@@ -22,6 +22,7 @@ public record IssueDetailResponse(
         ConfirmationSummary community
 ) {
 
-    public record ReportItem(Long id, Instant createdAt, String photoUrl, String classificationStatus) {
+    public record ReportItem(Long id, Instant createdAt, String photoUrl, List<String> photoUrls,
+                             String classificationStatus) {
     }
 }

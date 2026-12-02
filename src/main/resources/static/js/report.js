@@ -52,6 +52,7 @@ function startReport() {
 
 export function resetReport() {
     state.report = {step: 'where', category: null, active: false};
+    clearExtras();
     hideSuggestion();
     state.pickedLocation = null;
     state.pickMarker?.remove();
@@ -240,12 +241,58 @@ reportForm.elements.photo.addEventListener('change', () => {
     if (!file) {
         preview.hidden = true;
         document.getElementById('photo-drop-text').hidden = false;
+        document.getElementById('extra-photos').hidden = extras.length === 0;
         return;
     }
     state.photoUrl = URL.createObjectURL(file);
     preview.src = state.photoUrl;
     preview.hidden = false;
     document.getElementById('photo-drop-text').hidden = true;
+    document.getElementById('extra-photos').hidden = false;
+});
+
+const MAX_EXTRA_PHOTOS = 2;
+const extras = [];
+const extraInput = document.getElementById('extra-input');
+const extraList = document.getElementById('extra-list');
+
+function renderExtras() {
+    extraList.innerHTML = extras.map((extra, index) => `<li>
+            <img src="${extra.url}" alt="Foto ${index + 2}">
+            <button type="button" class="link-button" data-remove="${index}">Remover a foto ${index + 2}</button>
+        </li>`).join('');
+    extraList.hidden = extras.length === 0;
+    document.getElementById('extra-add').hidden = extras.length >= MAX_EXTRA_PHOTOS;
+    document.getElementById('extra-hint').textContent = extras.length >= MAX_EXTRA_PHOTOS
+        ? 'Pronto: o relato vai com 3 fotos.'
+        : 'Até 2 fotos a mais. Uma de perto e outra de longe ajudam a achar o lugar.';
+}
+
+function clearExtras() {
+    extras.splice(0).forEach((extra) => URL.revokeObjectURL(extra.url));
+    renderExtras();
+    document.getElementById('extra-photos').hidden = true;
+}
+
+extraInput.addEventListener('change', () => {
+    const file = extraInput.files[0];
+    extraInput.value = '';
+    if (!file || extras.length >= MAX_EXTRA_PHOTOS) {
+        return;
+    }
+    extras.push({file, url: URL.createObjectURL(file)});
+    renderExtras();
+});
+
+extraList.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-remove]');
+    if (!button) {
+        return;
+    }
+    const [removed] = extras.splice(Number(button.dataset.remove), 1);
+    URL.revokeObjectURL(removed.url);
+    renderExtras();
+    (extraList.querySelector('[data-remove]') ?? extraInput).focus();
 });
 
 reportForm.addEventListener('submit', async (event) => {
@@ -254,6 +301,7 @@ reportForm.addEventListener('submit', async (event) => {
     const data = new FormData(reportForm);
     data.set('latitude', state.pickedLocation.lat.toFixed(6));
     data.set('longitude', state.pickedLocation.lng.toFixed(6));
+    extras.forEach((extra) => data.append('extraPhoto', extra.file, extra.file.name));
 
     submit.disabled = true;
     setReportMessage('Enviando…');

@@ -1,6 +1,7 @@
 package com.br.spbemestar.service;
 
 import com.br.spbemestar.config.PhotoPrecheckProperties;
+import com.br.spbemestar.exception.InvalidPhotoException;
 import com.br.spbemestar.exception.PhotoCategoryMismatchException;
 import com.br.spbemestar.exception.UnknownCategoryException;
 import com.br.spbemestar.model.Category;
@@ -17,6 +18,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -42,8 +45,18 @@ public class ReportService {
     private final MeterRegistry meters;
     private final Clock clock;
 
+    public static final int MAX_EXTRA_PHOTOS = 2;
+
     public ReportResult create(UUID reporterId, String categoryCode, double latitude, double longitude,
                                byte[] photo) {
+        return create(reporterId, categoryCode, latitude, longitude, photo, List.of());
+    }
+
+    public ReportResult create(UUID reporterId, String categoryCode, double latitude, double longitude,
+                               byte[] photo, List<byte[]> extraPhotos) {
+        if (extraPhotos.size() > MAX_EXTRA_PHOTOS) {
+            throw new InvalidPhotoException("Envie no máximo " + (MAX_EXTRA_PHOTOS + 1) + " fotos por relato");
+        }
         GeoPoints.of(latitude, longitude);
         String reporterHash = reporterHasher.reporterHash(reporterId);
         if (categories.findByCodeAndActiveTrue(categoryCode).isEmpty()) {
@@ -51,17 +64,21 @@ public class ReportService {
         }
 
         ExifStripper.SanitizedPhoto sanitized = exifStripper.strip(photo);
+        List<ExifStripper.SanitizedPhoto> extras = extraPhotos.stream().map(exifStripper::strip).toList();
         Optional<PhotoPrecheck.Prediction> prediction = precheck(categoryCode, sanitized);
-        String photoId = photoStorage.store(sanitized);
-        Optional<PhotoPrecheck.Prediction> seen = prediction;
+        List<String> stored = new ArrayList<>();
 
         try {
-            ReportResult result = transaction.execute(
-                    status -> persist(reporterHash, categoryCode, latitude, longitude, photoId, seen));
+            stored.add(photoStorage.store(sanitized));
+            for (ExifStripper.SanitizedPhoto extra : extras) {
+                stored.add(photoStorage.store(extra));
+            }
+            ReportResult result = transaction.execute(status -> persist(reporterHash, categoryCode, latitude,
+                    longitude, stored.getFirst(), stored.subList(1, stored.size()), prediction));
             meters.counter("spbemestar.reports.received", "category", categoryCode).increment();
             return result;
         } catch (RuntimeException e) {
-            photoStorage.delete(photoId);
+            stored.forEach(photoStorage::delete);
             throw e;
         }
     }
@@ -94,7 +111,8 @@ public class ReportService {
     }
 
     private ReportResult persist(String reporterHash, String categoryCode, double latitude, double longitude,
-                                 String photoId, Optional<PhotoPrecheck.Prediction> prediction) {
+                                 String photoId, List<String> extraPhotoIds,
+                                 Optional<PhotoPrecheck.Prediction> prediction) {
         Category category = categories.findByCodeAndActiveTrue(categoryCode)
                 .orElseThrow(() -> new UnknownCategoryException(categoryCode));
         Instant now = Instant.now(clock).truncatedTo(ChronoUnit.MICROS);
@@ -103,7 +121,8 @@ public class ReportService {
         Issue issue = dedup.issue();
 
         Report report = reports.save(
-                Report.of(issue, category, GeoPoints.of(latitude, longitude), photoId, reporterHash, now));
+                Report.of(issue, category, GeoPoints.of(latitude, longitude), photoId, List.copyOf(extraPhotoIds),
+                        reporterHash, now));
 
         if (prediction.isPresent()) {
             classification.apply(report.getId(), prediction.get().category(), prediction.get().confidence(),
