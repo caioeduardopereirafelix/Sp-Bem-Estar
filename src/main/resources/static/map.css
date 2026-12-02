@@ -1404,6 +1404,10 @@ select, input[type="text"], input[type="email"], input[type="password"], input[t
     font-weight: 700;
 }
 
+.popup-share {
+    justify-self: start;
+}
+
 .community-done {
     margin: 0;
     font-weight: 700;
