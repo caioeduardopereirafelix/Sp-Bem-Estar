@@ -2,6 +2,7 @@ package com.br.spbemestar.controller;
 
 import com.br.spbemestar.config.OpenApiConfig;
 import com.br.spbemestar.config.ReporterId;
+import com.br.spbemestar.dto.MyImpact;
 import com.br.spbemestar.dto.MyReportItem;
 import com.br.spbemestar.dto.PageResponse;
 import com.br.spbemestar.dto.RefreshTokenRequest;
@@ -41,5 +42,11 @@ public class ReporterController {
                                                 @RequestParam(defaultValue = "0") @Min(0) int page,
                                                 @RequestParam(defaultValue = "20") @Min(1) @Max(50) int size) {
         return myReports.list(reporterId, page, size);
+    }
+
+    @SecurityRequirement(name = OpenApiConfig.REPORTER)
+    @GetMapping("/me/impact")
+    public MyImpact myImpact(@ReporterId UUID reporterId) {
+        return myReports.impact(reporterId);
     }
 }

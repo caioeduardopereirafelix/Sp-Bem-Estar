@@ -33,4 +33,32 @@ public interface ReportRepository extends JpaRepository<Report, Long> {
             ORDER BY r.createdAt DESC, r.id DESC
             """, countQuery = "SELECT count(r) FROM Report r WHERE r.reporterHash = :reporterHash")
     Page<Report> findByReporter(@Param("reporterHash") String reporterHash, Pageable pageable);
+
+    interface ImpactRow {
+        int getReported();
+
+        int getFixed();
+
+        int getPeople();
+    }
+
+    @Query(value = """
+            WITH mine AS (
+                SELECT DISTINCT r.issue_id, i.status FROM report r JOIN issue i ON i.id = r.issue_id
+                WHERE r.reporter_hash = :reporterHash
+                  AND r.moderation_status IS DISTINCT FROM 'REJECTED'
+                  AND i.status <> 'DISCARDED'
+            ), others AS (
+                SELECT coalesce(r.reporter_hash, 'relato-' || r.id) AS person FROM report r
+                WHERE r.issue_id IN (SELECT issue_id FROM mine)
+                  AND r.moderation_status IS DISTINCT FROM 'REJECTED'
+                UNION
+                SELECT c.reporter_hash FROM issue_confirmation c
+                WHERE c.issue_id IN (SELECT issue_id FROM mine) AND c.still_there
+            )
+            SELECT (SELECT count(*) FROM mine) AS reported,
+                   (SELECT count(*) FROM mine WHERE status = 'RESOLVED') AS fixed,
+                   (SELECT count(*) FROM others WHERE person <> :reporterHash) AS people
+            """, nativeQuery = true)
+    ImpactRow impactOf(@Param("reporterHash") String reporterHash);
 }

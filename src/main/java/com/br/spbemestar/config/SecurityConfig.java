@@ -106,6 +106,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/issues/*/confirmations").hasRole("REPORTER")
                         .requestMatchers(HttpMethod.POST, "/api/v1/reporters/refresh").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/reporters/me/reports").hasRole("REPORTER")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/reporters/me/impact").hasRole("REPORTER")
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth -> oauth
                         .jwt(jwt -> jwt.decoder(reporterJwt.decoder()).jwtAuthenticationConverter(reporterConverter))

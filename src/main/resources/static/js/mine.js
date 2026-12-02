@@ -24,6 +24,7 @@ export async function loadMyReports(append = false) {
         myReports.items = [];
         myReports.total = 0;
         list.innerHTML = '';
+        document.getElementById('my-impact').hidden = true;
         document.getElementById('my-reports-more').hidden = true;
         renderMineEmpty(0);
         return;
@@ -53,6 +54,36 @@ export async function loadMyReports(append = false) {
     });
     document.getElementById('my-reports-more').hidden = myReports.items.length >= result.total;
     renderMineEmpty(result.total);
+    if (!append) {
+        loadImpact().catch(() => {
+            document.getElementById('my-impact').hidden = true;
+        });
+    }
+}
+
+async function loadImpact() {
+    const section = document.getElementById('my-impact');
+    const impact = await reporterFetch('/reporters/me/impact');
+    if (!impact.reported) {
+        section.hidden = true;
+        return;
+    }
+    document.getElementById('impact-reported').textContent = numberFormat.format(impact.reported);
+    document.getElementById('impact-fixed').textContent = numberFormat.format(impact.fixed);
+    document.getElementById('impact-people').textContent = numberFormat.format(impact.people);
+    const summary = document.getElementById('impact-summary');
+    summary.textContent = impactSummary(impact);
+    summary.hidden = !summary.textContent;
+    section.hidden = false;
+}
+
+function impactSummary({reported, fixed, people}) {
+    if (fixed > 0 || people > 0) {
+        return '';
+    }
+    return reported === 1
+        ? 'Quando alguém confirmar o problema que você relatou, ou ele for consertado, aparece aqui.'
+        : 'Quando alguém confirmar os problemas que você relatou, ou eles forem consertados, aparece aqui.';
 }
 
 function renderMineEmpty(total) {
