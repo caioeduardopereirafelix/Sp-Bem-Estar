@@ -1,5 +1,7 @@
 package com.br.spbemestar.dto;
 
+import com.br.spbemestar.util.PhotoUrls;
+
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,6 +25,7 @@ public record GeoJsonFeatureCollection(String type, List<Feature> features) {
             properties.put("neighborhood", issue.neighborhoodName());
             properties.put("firstReportedAt", issue.firstReportedAt());
             properties.put("lastReportedAt", issue.lastReportedAt());
+            properties.put("photoUrl", PhotoUrls.path(issue.photoId()));
             return new Feature("Feature", issue.id(), Point.of(issue.latitude(), issue.longitude()), properties);
         }
     }
