@@ -60,6 +60,18 @@ class ClaudePhotoClassifierTest {
     }
 
     @Test
+    void canAlwaysSayThePhotoIsNotAStreetProblemEvenIfTheLocalModelCannot() {
+        ClaudePhotoClassifier claude = new ClaudePhotoClassifier(params -> {
+            sent.set(params);
+            return new VisionClient.Reply("{\"category\": \"OTHER\", \"certainty\": \"alta\"}", false, false);
+        }, PROPERTIES, List.of("POTHOLE", "FLOODING"), JsonMapper.builder().build());
+
+        assertThat(claude.classify(TestImages.jpeg(Color.GRAY)).label()).isEqualTo("OTHER");
+        assertThat(sent.get().toString()).contains("FLOODING", "OTHER");
+        assertThat(sent.get().system().orElseThrow().asString()).contains("- FLOODING", "- OTHER");
+    }
+
+    @Test
     void refusalsAndAnswersOutsideTheListAreNotTrusted() {
         ClaudePhotoClassifier refused = new ClaudePhotoClassifier(params -> new VisionClient.Reply("", true, false),
                 PROPERTIES, LABELS, JsonMapper.builder().build());
