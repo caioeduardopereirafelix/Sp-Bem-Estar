@@ -21,6 +21,8 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -35,13 +37,26 @@ public class ReportController {
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     public ReportResponse create(@RequestPart("photo") MultipartFile photo,
+                                 @RequestPart(value = "extraPhoto", required = false) List<MultipartFile> extraPhotos,
                                  @Valid @ModelAttribute CreateReportRequest request,
                                  @ReporterId UUID reporterId) throws IOException {
         citizens.requireAccount(reporterId);
         if (photo.isEmpty()) {
             throw new InvalidPhotoException("A foto é obrigatória");
         }
+        List<MultipartFile> extras = extraPhotos == null ? List.of() : extraPhotos;
+        if (extras.size() > ReportService.MAX_EXTRA_PHOTOS) {
+            throw new InvalidPhotoException("Envie no máximo " + (ReportService.MAX_EXTRA_PHOTOS + 1)
+                    + " fotos por relato");
+        }
+        List<byte[]> extraBytes = new ArrayList<>();
+        for (MultipartFile extra : extras) {
+            if (extra.isEmpty()) {
+                throw new InvalidPhotoException("Uma das fotos extras está vazia");
+            }
+            extraBytes.add(extra.getBytes());
+        }
         return ReportResponse.from(reportService.create(reporterId,
-                request.category(), request.latitude(), request.longitude(), photo.getBytes()));
+                request.category(), request.latitude(), request.longitude(), photo.getBytes(), extraBytes));
     }
 }

@@ -885,6 +885,52 @@ a {
     outline-offset: 2px;
 }
 
+.extra-photos {
+    display: grid;
+    gap: 8px;
+}
+
+.extra-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.extra-list li {
+    display: grid;
+    justify-items: start;
+    gap: 4px;
+}
+
+.extra-list img {
+    width: 96px;
+    height: 96px;
+    border-radius: 8px;
+    object-fit: cover;
+    background: var(--page);
+}
+
+.extra-add {
+    position: relative;
+    justify-self: start;
+    cursor: pointer;
+}
+
+.extra-add input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.extra-add:focus-within {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+}
+
 .photo-drop-text {
     display: grid;
     justify-items: center;

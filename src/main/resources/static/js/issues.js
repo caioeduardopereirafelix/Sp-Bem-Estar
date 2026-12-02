@@ -169,11 +169,11 @@ document.getElementById('issue-back').addEventListener('click', () => showView('
 async function showIssue(id, host, vote = null, note = null) {
     try {
         const issue = await api(`/issues/${id}`);
-        const [hero, ...more] = issue.reports;
-        const photos = more.slice(0, 4).map((r) =>
-            `<a href="${r.photoUrl}" target="_blank" rel="noopener"><img src="${r.photoUrl}" alt="Outra foto do problema" loading="lazy"></a>`).join('');
-        const heroHtml = hero ? `<a class="popup-hero" href="${hero.photoUrl}" target="_blank" rel="noopener">
-                <img src="${hero.photoUrl}" alt="Foto do problema"></a>` : '';
+        const [hero, ...more] = issue.reports.flatMap((r) => r.photoUrls?.length ? r.photoUrls : [r.photoUrl]);
+        const photos = more.slice(0, 6).map((url) =>
+            `<a href="${url}" target="_blank" rel="noopener"><img src="${url}" alt="Outra foto do problema" loading="lazy"></a>`).join('');
+        const heroHtml = hero ? `<a class="popup-hero" href="${hero}" target="_blank" rel="noopener">
+                <img src="${hero}" alt="Foto do problema"></a>` : '';
 
         host.setContent(`<div class="issue-popup">
             ${heroHtml}

@@ -36,7 +36,8 @@ public class IssueQueryService {
                 .orElseThrow(() -> new ResourceNotFoundException("Chamado", id));
         List<IssueDetailResponse.ReportItem> reportItems = reports.findVisibleByIssue(id).stream()
                 .map(r -> new IssueDetailResponse.ReportItem(r.getId(), r.getCreatedAt(),
-                        PhotoUrls.path(r.getPhotoId()), r.getClassificationStatus().name()))
+                        PhotoUrls.path(r.getPhotoId()), r.photoIds().stream().map(PhotoUrls::path).toList(),
+                        r.getClassificationStatus().name()))
                 .toList();
 
         return new IssueDetailResponse(

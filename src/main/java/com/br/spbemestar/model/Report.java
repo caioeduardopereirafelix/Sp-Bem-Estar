@@ -1,6 +1,8 @@
 package com.br.spbemestar.model;
 
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -10,6 +12,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -20,6 +23,8 @@ import org.locationtech.jts.geom.Point;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 @Getter
@@ -46,6 +51,12 @@ public class Report {
 
     @Column(name = "photo_id", nullable = false)
     private String photoId;
+
+    @ElementCollection
+    @CollectionTable(name = "report_photo", joinColumns = @JoinColumn(name = "report_id"))
+    @OrderColumn(name = "position")
+    @Column(name = "photo_id", nullable = false)
+    private List<String> extraPhotoIds = new ArrayList<>();
 
     @Column(name = "reporter_hash")
     private String reporterHash;
@@ -84,6 +95,20 @@ public class Report {
     public static Report of(Issue issue, Category category, Point location, String photoId, String reporterHash,
                             Instant createdAt) {
         return new Report(issue, category, location, photoId, reporterHash, createdAt);
+    }
+
+    public static Report of(Issue issue, Category category, Point location, String photoId,
+                            List<String> extraPhotoIds, String reporterHash, Instant createdAt) {
+        Report report = new Report(issue, category, location, photoId, reporterHash, createdAt);
+        report.extraPhotoIds.addAll(extraPhotoIds);
+        return report;
+    }
+
+    public List<String> photoIds() {
+        List<String> all = new ArrayList<>(1 + extraPhotoIds.size());
+        all.add(photoId);
+        all.addAll(extraPhotoIds);
+        return all;
     }
 
     public void applyClassification(String predicted, BigDecimal confidence, BigDecimal minimumConfidence,
