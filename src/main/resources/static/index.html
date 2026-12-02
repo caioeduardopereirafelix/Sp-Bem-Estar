@@ -170,6 +170,15 @@
         <section class="view" data-view="mine" hidden>
             <h1 class="view-title">Meus relatos</h1>
             <p class="lede" id="my-reports-hint">Os relatos que você enviar aparecem aqui, em qualquer aparelho em que entrar.</p>
+            <section class="impact" id="my-impact" aria-labelledby="impact-title" hidden>
+                <h2 id="impact-title">Seu impacto</h2>
+                <dl class="impact-stats">
+                    <div><dt>problemas relatados</dt><dd id="impact-reported"></dd></div>
+                    <div><dt>já consertados</dt><dd id="impact-fixed"></dd></div>
+                    <div><dt>pessoas também viram</dt><dd id="impact-people"></dd></div>
+                </dl>
+                <p class="hint" id="impact-summary"></p>
+            </section>
             <ul class="tracks" id="my-reports-list"></ul>
             <button type="button" class="button" id="my-reports-more" hidden>Mostrar mais</button>
             <button type="button" class="cta" id="mine-empty-cta" data-goto="report-start" hidden>Relatar um problema</button>

@@ -127,7 +127,7 @@ async function showIssue(id, host, vote = null, note = null) {
                 <li>Primeiro relato ${timeAgo(issue.firstReportedAt)}</li>
                 <li>${escapeHtml(issue.neighborhood ?? 'Fora dos distritos importados')}, chamado #${issue.id}</li>
             </ul>
-            <button type="button" class="button popup-share" data-share>Compartilhar</button>
+            <button type="button" class="button popup-share" data-share>Compartilhar o problema com outras pessoas</button>
             ${photos ? `<div class="photos">${photos}</div>` : ''}
             <section class="community" aria-label="Ainda está lá?">${communityHtml(issue.community, vote, note)}</section>
         </div>`);

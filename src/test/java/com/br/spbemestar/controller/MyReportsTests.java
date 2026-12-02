@@ -4,6 +4,7 @@ import com.br.spbemestar.TestPhotos;
 import com.br.spbemestar.TestcontainersConfiguration;
 import com.br.spbemestar.config.ReporterJwt;
 import com.br.spbemestar.service.ClassificationService;
+import com.br.spbemestar.service.CommunityConfirmationService;
 import com.br.spbemestar.service.ReportService;
 import com.br.spbemestar.service.ReporterTokenService;
 import org.junit.jupiter.api.Test;
@@ -30,6 +31,7 @@ class MyReportsTests {
     @Autowired ReporterJwt reporterJwt;
     @Autowired ReportService reportService;
     @Autowired ClassificationService classification;
+    @Autowired CommunityConfirmationService confirmations;
 
     @Test
     void listsOwnReportsNewestFirst() {
@@ -61,6 +63,29 @@ class MyReportsTests {
         MvcTestResult checked = myReports("Bearer " + token);
         assertThat(checked).bodyJson().extractingPath("$.items[0].photoCheck.status").isEqualTo("MISMATCH");
         assertThat(checked).bodyJson().extractingPath("$.items[0].photoCheck.predictedCategory").isEqualTo("OTHER");
+    }
+
+    @Test
+    void summarizesTheImpactOfTheReports() {
+        String token = reporterTokens.issueFor(UUID.randomUUID()).accessToken();
+        UUID me = subject(token);
+        Long pothole = reportService.create(me, "POTHOLE", -25.60, -47.60, TestPhotos.jpeg()).issueId();
+        reportService.create(me, "POTHOLE", -25.60, -47.60, TestPhotos.jpeg());
+        Long trash = reportService.create(me, "TRASH", -25.70, -47.70, TestPhotos.jpeg()).issueId();
+        reportService.create(UUID.randomUUID(), "POTHOLE", -25.60, -47.60, TestPhotos.jpeg());
+        confirmations.confirm(UUID.randomUUID(), trash, true);
+        confirmations.confirm(me, pothole, true);
+        for (int i = 0; i < 3; i++) {
+            confirmations.confirm(UUID.randomUUID(), trash, false);
+        }
+
+        MvcTestResult result = mvc.get().uri("/api/v1/reporters/me/impact")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token).exchange();
+
+        assertThat(result).hasStatusOk().bodyJson().extractingPath("$.reported").isEqualTo(2);
+        assertThat(result).bodyJson().extractingPath("$.fixed").isEqualTo(1);
+        assertThat(result).bodyJson().extractingPath("$.people").isEqualTo(2);
+        assertThat(mvc.get().uri("/api/v1/reporters/me/impact").exchange()).hasStatus(HttpStatus.UNAUTHORIZED);
     }
 
     @Test

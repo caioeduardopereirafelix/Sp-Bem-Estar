@@ -1,5 +1,6 @@
 package com.br.spbemestar.service;
 
+import com.br.spbemestar.dto.MyImpact;
 import com.br.spbemestar.dto.MyReportItem;
 import com.br.spbemestar.dto.PageResponse;
 import com.br.spbemestar.model.Issue;
@@ -23,6 +24,12 @@ public class MyReportsService {
     public PageResponse<MyReportItem> list(UUID reporterId, int page, int size) {
         return PageResponse.of(reports.findByReporter(hasher.reporterHash(reporterId), PageRequest.of(page, size)),
                 MyReportsService::item);
+    }
+
+    @Transactional(readOnly = true)
+    public MyImpact impact(UUID reporterId) {
+        ReportRepository.ImpactRow row = reports.impactOf(hasher.reporterHash(reporterId));
+        return new MyImpact(row.getReported(), row.getFixed(), row.getPeople());
     }
 
     private static MyReportItem item(Report report) {
