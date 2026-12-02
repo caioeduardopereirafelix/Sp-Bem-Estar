@@ -2,6 +2,7 @@ package com.br.spbemestar.classifier.controller;
 
 import com.br.spbemestar.classifier.TestImages;
 import com.br.spbemestar.classifier.TestcontainersConfiguration;
+import com.br.spbemestar.classifier.service.PhotoClassifier;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -12,6 +13,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
@@ -21,6 +23,9 @@ import java.util.Base64;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 
 @SpringBootTest(properties = {
         "classifier.model=classpath:models/color-test.onnx",
@@ -34,6 +39,7 @@ class ClassifyControllerTests {
     private static final String PASSWORD = UUID.randomUUID().toString();
 
     @Autowired MockMvcTester mvc;
+    @MockitoSpyBean(name = "photoClassifier") PhotoClassifier classifier;
 
     @DynamicPropertySource
     static void apiPassword(DynamicPropertyRegistry registry) {
@@ -58,6 +64,8 @@ class ClassifyControllerTests {
                 .header(HttpHeaders.AUTHORIZATION, apiAuth())
                 .content(TestImages.jpeg(Color.RED)).exchange())
                 .hasStatusOk().bodyJson().extractingPath("$.label").isEqualTo("POTHOLE");
+
+        verify(classifier).classify(any(), eq("TRASH"));
     }
 
     @Test
