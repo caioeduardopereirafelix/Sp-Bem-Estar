@@ -127,10 +127,12 @@ async function showIssue(id, host, vote = null, note = null) {
                 <li>Primeiro relato ${timeAgo(issue.firstReportedAt)}</li>
                 <li>${escapeHtml(issue.neighborhood ?? 'Fora dos distritos importados')}, chamado #${issue.id}</li>
             </ul>
+            <button type="button" class="button popup-share" data-share>Compartilhar</button>
             ${photos ? `<div class="photos">${photos}</div>` : ''}
             <section class="community" aria-label="Ainda está lá?">${communityHtml(issue.community, vote, note)}</section>
         </div>`);
         bindCommunity(issue.id, host);
+        bindShare(issue, host);
     } catch (error) {
         host.setContent(`<p class="message error">${escapeHtml(error.message)}</p>`);
     }
@@ -161,6 +163,39 @@ function communityHtml(community, vote, note) {
             <button type="button" class="button" data-vote="fixed" aria-pressed="${vote === 'fixed'}">Já consertaram</button>
         </div>
         <p class="message" aria-live="polite">${note ?? ''}</p>`;
+}
+
+function bindShare(issue, host) {
+    host.element()?.querySelector('[data-share]')?.addEventListener('click', (event) => {
+        event.stopPropagation();
+        shareIssue(issue);
+    });
+}
+
+async function shareIssue(issue) {
+    const url = `${location.origin}/chamado/${issue.id}`;
+    const place = issue.neighborhood ? ` em ${issue.neighborhood}` : '';
+    const data = {
+        title: `${issue.categoryName}${place}`,
+        text: `${issue.categoryName}${place}. Veja no mapa e diga se ainda está lá:`,
+        url,
+    };
+    if (navigator.share && (!navigator.canShare || navigator.canShare(data))) {
+        try {
+            await navigator.share(data);
+            return;
+        } catch (error) {
+            if (error.name === 'AbortError') {
+                return;
+            }
+        }
+    }
+    try {
+        await navigator.clipboard.writeText(url);
+        showToast('Link do chamado copiado. Cole onde quiser compartilhar.');
+    } catch {
+        showToast(`Copie o link do chamado: ${url}`, 12000);
+    }
 }
 
 function bindCommunity(issueId, host) {
