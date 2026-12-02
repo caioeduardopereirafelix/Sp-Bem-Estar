@@ -37,8 +37,8 @@ public class ClassifyController {
         }
         Classification result = classifier.classify(photo, category);
         meters.counter("classifier.precheck", "label", result.label()).increment();
-        log.info("Conferência no envio: {} ({}) por {}", result.label(), "%.3f".formatted(result.confidence()),
-                result.source());
+        log.info("Conferência no envio: {} ({}) por {}, tipo escolhido {}", result.label(),
+                "%.3f".formatted(result.confidence()), result.source(), category);
         return new ClassifyResponse(result.label(), result.confidence(), properties.modelVersion(), result.source());
     }
 

@@ -22,6 +22,7 @@ import java.io.IOException;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 public class ClaudePhotoClassifier implements PhotoClassifier {
 
@@ -66,9 +67,9 @@ public class ClaudePhotoClassifier implements PhotoClassifier {
                                  JsonMapper json) {
         this.vision = vision;
         this.properties = properties;
-        this.labels = List.copyOf(labels);
+        this.labels = Stream.concat(labels.stream(), Stream.of(NOT_A_PROBLEM)).distinct().toList();
         this.json = json;
-        this.system = SYSTEM_PROMPT.formatted(NOT_A_PROBLEM, String.join("\n", labels.stream()
+        this.system = SYSTEM_PROMPT.formatted(NOT_A_PROBLEM, String.join("\n", this.labels.stream()
                 .map(label -> "- " + label).toList()), NOT_A_PROBLEM);
         this.format = JsonOutputFormat.builder()
                 .schema(JsonOutputFormat.Schema.builder()
