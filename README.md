@@ -715,7 +715,8 @@ As regras que protegem a consistência de uma entidade ficam nela mesma — por 
 - [x] Outbox + RabbitMQ com DLQ
 - [x] Worker de classificação (Java + ONNX Runtime)
 - [x] Notebook de treino do modelo YOLO de classificação (Colab)
-- [ ] Modelo treinado com fotos reais
+- [x] Conferência em cascata com IA (o ONNX decide quando concorda e está confiante; a IA decide o resto)
+- [ ] Modelo treinado com fotos reais, com a pasta `outro/` cheia de fotos de rua sem problema, para o ONNX recusar sozinho o que não é problema de rua e chamar menos a IA
 - [ ] Job de merge de duplicatas
 - [x] Rate limit por IP
 - [x] Remoção de EXIF
