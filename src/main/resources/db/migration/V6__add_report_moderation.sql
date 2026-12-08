@@ -1,6 +1,3 @@
--- Moderação dos relatos que o classificador marcou (categoria diferente da foto ou baixa confiança).
--- Relato rejeitado deixa de contar no chamado; o chamado que fica sem relatos válidos é descartado.
-
 ALTER TABLE report
     ADD COLUMN moderation_status TEXT CHECK (moderation_status IN ('APPROVED', 'REJECTED')),
     ADD COLUMN moderated_at      TIMESTAMPTZ,
@@ -9,7 +6,6 @@ ALTER TABLE report
         (moderation_status IS NULL) = (moderated_at IS NULL)
         AND (moderation_status IS NULL) = (moderated_by IS NULL));
 
--- Fila de moderação: marcados e ainda sem decisão, do mais antigo para o mais novo
 CREATE INDEX idx_report_moderation_queue ON report (created_at)
     WHERE classification_status IN ('MISMATCH', 'LOW_CONFIDENCE') AND moderation_status IS NULL;
 
