@@ -8,6 +8,12 @@ export const LOW_ACCURACY_METERS = 50;
 
 const CORRECTABLE_METERS = 100;
 
+const ROUGH_METERS = 1000;
+
+const CITY_CENTER = L.latLng(-23.55, -46.63);
+
+const CITY_RADIUS_METERS = 60_000;
+
 const FOLLOW_ZOOM = 17;
 
 const MOVING_SPEED = 0.7;
@@ -22,7 +28,33 @@ const GEOLOCATION_ERRORS = {
 
 export const tracking = {watchId: null, position: null, marker: null, accuracy: null, following: false,
     gpsHeading: null, compass: null, compassOn: false, highAccuracy: true, asked: false, warned: false, frame: 0,
-    manual: null, fixing: false, fixDismissed: false};
+    manual: null, fixing: false, fixDismissed: false, rough: false, roughWarned: false};
+
+function latLngOf(position) {
+    return L.latLng(position.coords.latitude, position.coords.longitude);
+}
+
+export function roughReason(position) {
+    if (CITY_CENTER.distanceTo(latLngOf(position)) > CITY_RADIUS_METERS) {
+        return 'Sua localização está fora de São Paulo, então o mapa mostra a cidade. Para relatar, busque a rua '
+            + 'no campo de busca ou toque no mapa no lugar do problema.';
+    }
+    if (position.coords.accuracy > ROUGH_METERS) {
+        const km = numberFormat.format(Math.round(position.coords.accuracy / 1000));
+        return `Sua localização veio aproximada demais (erro de cerca de ${km} km), o que é comum no computador, `
+            + 'que se localiza pela rede. Para relatar, busque a rua no campo de busca ou toque no mapa no lugar '
+            + 'do problema.';
+    }
+    return null;
+}
+
+function warnRough(position, force = false) {
+    if (tracking.roughWarned && !force) {
+        return;
+    }
+    tracking.roughWarned = true;
+    showToast(roughReason(position), 12000);
+}
 
 export const locateButton = document.getElementById('locate-button');
 
@@ -76,6 +108,16 @@ function stopTracking() {
 function onPosition(position) {
     const first = !tracking.position;
     tracking.position = position;
+    tracking.rough = roughReason(position) !== null;
+    if (tracking.rough && !tracking.manual) {
+        clearUserMarker();
+        locateButton.classList.remove('unavailable');
+        if (tracking.following) {
+            setFollow(false);
+            warnRough(position);
+        }
+        return;
+    }
     const precise = position.coords.accuracy <= CORRECTABLE_METERS;
     if (precise && tracking.manual) {
         tracking.manual = null;
@@ -121,15 +163,23 @@ function onPositionError(error) {
 }
 
 export function knownUserLatLng() {
-    return tracking.manual || tracking.position ? userLatLng() : null;
+    return tracking.manual || (tracking.position && !tracking.rough) ? userLatLng() : null;
 }
 
 function userLatLng() {
     if (tracking.manual) {
         return tracking.manual;
     }
-    const {latitude, longitude} = tracking.position.coords;
-    return L.latLng(latitude, longitude);
+    return latLngOf(tracking.position);
+}
+
+function clearUserMarker() {
+    if (tracking.marker) {
+        tracking.marker.remove();
+        tracking.accuracy.remove();
+        tracking.marker = null;
+        tracking.accuracy = null;
+    }
 }
 
 export function userAccuracy() {
@@ -252,6 +302,11 @@ locateButton.addEventListener('click', async () => {
     }
     tracking.asked = true;
     tracking.warned = false;
+    if (tracking.position && tracking.rough && !tracking.manual) {
+        setFollow(false);
+        warnRough(tracking.position, true);
+        return;
+    }
     setFollow(true);
     if (tracking.position) {
         followUser(true);
@@ -311,7 +366,7 @@ export function setManualLocation(latlng) {
 map.on('dragstart', () => setFollow(false));
 
 map.on('zoomend', () => {
-    if (tracking.following && tracking.position) {
+    if (tracking.following && (tracking.manual || (tracking.position && !tracking.rough))) {
         followUser();
     }
 });
