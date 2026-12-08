@@ -3,7 +3,8 @@ import {map} from './mapview.js';
 import {panel, setSheet, showView} from './sheet.js';
 import {citizenSignedIn, reporterFetch, sendReport} from './reporter.js';
 import {
-    LOW_ACCURACY_METERS, currentPosition, setFollow, setManualLocation, showUserLocation, stopLocationFix, tracking,
+    LOW_ACCURACY_METERS, currentPosition, roughReason, setFollow, setManualLocation, showUserLocation, stopLocationFix,
+    tracking,
     userAccuracy
 } from './location.js';
 import {loadDistricts} from './districts.js';
@@ -95,6 +96,11 @@ async function locateForReport() {
     setReportMessage('Buscando sua localização…');
     try {
         const position = await currentPosition();
+        const rough = roughReason(position);
+        if (rough && !tracking.manual) {
+            startManualPick(rough, 'error');
+            return;
+        }
         pickLocation(showUserLocation(position));
         const accuracy = Math.round(userAccuracy());
         setReportMessage(accuracy > LOW_ACCURACY_METERS
