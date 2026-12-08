@@ -1,0 +1,36 @@
+#!/bin/bash
+set -euxo pipefail
+
+if [ ! -e /swapfile ]; then
+    fallocate -l 2G /swapfile
+    chmod 600 /swapfile
+    mkswap /swapfile
+    echo '/swapfile none swap defaults 0 0' >> /etc/fstab
+fi
+swapon -a
+echo 'vm.swappiness=10' > /etc/sysctl.d/90-swap.conf
+sysctl --system
+
+dnf install -y docker git cronie
+systemctl enable --now docker crond
+
+mkdir -p /usr/local/lib/docker/cli-plugins
+curl -fsSL -o /usr/local/lib/docker/cli-plugins/docker-compose \
+    https://github.com/docker/compose/releases/download/v2.40.3/docker-compose-linux-x86_64
+chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
+
+cat > /etc/spbemestar.env <<'EOF'
+DOMAIN=${domain}
+ACME_EMAIL=${acme_email}
+PRIVACY_CONTROLLER="${privacy_controller}"
+AWS_REGION=${region}
+REGISTRY=${registry}
+API_REPOSITORY=${api_repository}
+WORKER_REPOSITORY=${worker_repository}
+DATA_BUCKET=${data_bucket}
+EOF
+chmod 600 /etc/spbemestar.env
+
+if [ ! -d /opt/spbemestar/.git ]; then
+    git clone --branch ${branch} ${repository_url} /opt/spbemestar
+fi
