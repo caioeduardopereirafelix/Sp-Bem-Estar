@@ -1,6 +1,5 @@
 CREATE EXTENSION IF NOT EXISTS postgis;
 
--- Bairros: polígonos em geometry (ST_Contains é mais rápido que em geography)
 CREATE TABLE neighborhood (
     id          BIGSERIAL PRIMARY KEY,
     name        TEXT NOT NULL,
@@ -11,7 +10,6 @@ CREATE TABLE neighborhood (
 );
 CREATE INDEX idx_neighborhood_geom ON neighborhood USING GIST (geom);
 
--- Categorias e parâmetros de deduplicação
 CREATE TABLE category (
     code               TEXT PRIMARY KEY,
     name               TEXT NOT NULL,
@@ -21,7 +19,6 @@ CREATE TABLE category (
     active             BOOLEAN NOT NULL DEFAULT TRUE
 );
 
--- Chamado consolidado: vários relatos do mesmo ponto viram um issue
 CREATE TABLE issue (
     id                 BIGSERIAL PRIMARY KEY,
     category_code      TEXT NOT NULL REFERENCES category (code),
@@ -45,14 +42,13 @@ CREATE INDEX idx_issue_neighborhood ON issue (neighborhood_id);
 CREATE INDEX idx_issue_priority ON issue (priority_score DESC)
     WHERE status <> 'RESOLVED';
 
--- Relato individual do cidadão
 CREATE TABLE report (
     id                     BIGSERIAL PRIMARY KEY,
     issue_id               BIGINT NOT NULL REFERENCES issue (id),
     category_code          TEXT NOT NULL REFERENCES category (code),
     location               geography(Point, 4326) NOT NULL,
-    photo_id               TEXT NOT NULL,          -- ObjectId do arquivo no GridFS
-    reporter_hash          TEXT,                   -- HMAC do identificador, nunca o dado cru
+    photo_id               TEXT NOT NULL,
+    reporter_hash          TEXT,
     classification_status  TEXT NOT NULL DEFAULT 'PENDING'
                            CHECK (classification_status IN ('PENDING', 'AGREED', 'MISMATCH', 'LOW_CONFIDENCE')),
     predicted_category     TEXT,
@@ -62,7 +58,6 @@ CREATE TABLE report (
 CREATE INDEX idx_report_issue ON report (issue_id);
 CREATE INDEX idx_report_reporter ON report (reporter_hash, created_at);
 
--- Histórico de status (auditoria)
 CREATE TABLE issue_status_history (
     id           BIGSERIAL PRIMARY KEY,
     issue_id     BIGINT NOT NULL REFERENCES issue (id),
@@ -72,7 +67,6 @@ CREATE TABLE issue_status_history (
 );
 CREATE INDEX idx_issue_status_history_issue ON issue_status_history (issue_id, changed_at);
 
--- Outbox transacional: eventos gravados junto com o relato e publicados depois
 CREATE TABLE outbox_event (
     id            UUID PRIMARY KEY,
     aggregate_id  BIGINT NOT NULL,

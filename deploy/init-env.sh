@@ -16,7 +16,7 @@ domain="$1"; contact="$2"; controller="${3:-}"
 secret() { openssl rand -base64 48 | tr -d '\n'; }
 password() { openssl rand -base64 24 | tr -d '/+=\n' | cut -c1-24; }
 
-umask 077 # só o dono lê o .env
+umask 077
 sed -e "s|^DOMAIN=.*|DOMAIN=$domain|" \
     -e "s|^ACME_EMAIL=.*|ACME_EMAIL=$contact|" \
     -e "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$(password)|" \
