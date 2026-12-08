@@ -37,6 +37,16 @@ variable "github_repository" {
   default = "caioeduardopereirafelix/Sp-Bem-Estar"
 }
 
+variable "github_owner_id" {
+  type    = string
+  default = "208014248"
+}
+
+variable "github_repository_id" {
+  type    = string
+  default = "1421411213"
+}
+
 variable "github_branch" {
   type    = string
   default = "main"
