@@ -1,0 +1,77 @@
+name: Deploy AWS
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-aws
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy na EC2
+    if: >-
+      vars.AWS_ROLE_ARN != '' &&
+      (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      REGISTRY: ${{ vars.AWS_ECR_REGISTRY }}
+      API_REPOSITORY: ${{ vars.AWS_API_REPOSITORY }}
+      WORKER_REPOSITORY: ${{ vars.AWS_WORKER_REPOSITORY }}
+      INSTANCE_ID: ${{ vars.AWS_INSTANCE_ID }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.SHA }}
+
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Imagem da API
+        run: |
+          docker build -t "$REGISTRY/$API_REPOSITORY:$SHA" .
+          docker push "$REGISTRY/$API_REPOSITORY:$SHA"
+
+      - name: Imagem do worker
+        run: |
+          docker build -f classifier-worker/Dockerfile -t "$REGISTRY/$WORKER_REPOSITORY:$SHA" .
+          docker push "$REGISTRY/$WORKER_REPOSITORY:$SHA"
+
+      - name: Deploy pelo SSM
+        run: |
+          script="cd /opt/spbemestar && git fetch -q origin $SHA && git checkout -q --detach FETCH_HEAD && deploy/aws/deploy.sh $SHA"
+          command_id=$(aws ssm send-command \
+            --instance-ids "$INSTANCE_ID" \
+            --document-name AWS-RunShellScript \
+            --comment "deploy ${SHA:0:12}" \
+            --timeout-seconds 600 \
+            --parameters "$(jq -cn --arg s "$script" '{commands: [$s], executionTimeout: ["900"]}')" \
+            --query Command.CommandId --output text)
+          echo "comando $command_id"
+          for _ in $(seq 1 180); do
+            sleep 5
+            status=$(aws ssm get-command-invocation --command-id "$command_id" --instance-id "$INSTANCE_ID" \
+              --query Status --output text 2>/dev/null || echo Pending)
+            case "$status" in
+              Pending|InProgress|Delayed) continue ;;
+              *) break ;;
+            esac
+          done
+          aws ssm get-command-invocation --command-id "$command_id" --instance-id "$INSTANCE_ID" \
+            --query '[StandardOutputContent, StandardErrorContent]' --output text
+          test "$status" = Success

@@ -23,6 +23,7 @@ API para o cidadão reportar problemas urbanos — buracos, lixo descartado irre
 - [Endpoints](#endpoints)
 - [Como rodar](#como-rodar)
 - [Deploy em produção](#deploy-em-produção-vps)
+- [Deploy na AWS](#deploy-na-aws-plano-gratuito)
 - [Observabilidade](#observabilidade)
 - [Testes](#testes)
 - [Estrutura do projeto](#estrutura-do-projeto)
@@ -551,6 +552,70 @@ O que o compose já configura:
 
 > Antes de divulgar o endereço, revise com o jurídico o texto de [`/privacidade.html`](src/main/resources/static/privacidade.html) e de [`/termos.html`](src/main/resources/static/termos.html), seguindo a lista de [`docs/revisao-juridica.md`](docs/revisao-juridica.md), e confira `PRIVACY_CONTROLLER` e `PRIVACY_CONTACT` no `deploy/.env`.
 
+## Deploy na AWS (plano gratuito)
+
+A pasta [`infra/aws/`](infra/aws) cria com Terraform tudo o que o deploy precisa numa conta da AWS. O tamanho foi escolhido para caber no crédito do plano gratuito: cerca de US$ 22 por mês, ou uns US$ 130 nos 6 meses do plano.
+
+```
+GitHub Actions ──OIDC──▶ ECR (imagens)          celular ──HTTPS──▶ Elastic IP
+      │                                                              │
+      └──SSM Run Command──▶ EC2 t3.small ◀──────────────────────────┘
+                            Caddy · API · worker · PostgreSQL · RabbitMQ · MongoDB · Redis
+                            │
+                            └──▶ S3 (backup do restic e modelo ONNX)
+```
+
+| Recurso | Para quê |
+|---|---|
+| VPC própria, sub-rede pública e Security Group | Só as portas 80 e 443 ficam abertas. Não há SSH: o acesso ao servidor é pelo SSM Session Manager. |
+| EC2 t3.small (2 vCPU, 2 GB) com 2 GB de swap | Roda o mesmo `deploy/docker-compose.yml` da VPS, com o [`docker-compose.aws.yml`](deploy/docker-compose.aws.yml) por cima: as imagens vêm do ECR, e cada container tem um limite de memória para caber em 2 GB. CPU em modo `standard`, para não haver cobrança extra por crédito de CPU. |
+| Elastic IP + `sslip.io` | Endereço fixo e um domínio gratuito (`1-2-3-4.sslip.io` aponta para `1.2.3.4`). O Caddy tira o certificado HTTPS sozinho. Para usar um domínio seu, preencha `domain` no `terraform.tfvars`. |
+| ECR | Uma imagem da API e uma do worker por commit. Guarda as 5 mais recentes e analisa as vulnerabilidades no envio. |
+| S3 | O backup criptografado do restic (`restic/`) e o modelo do classificador (`models/`). Bloqueado para acesso público. |
+| IAM | A EC2 lê o ECR, o bucket e os segredos do Parameter Store pela própria função, sem chave guardada no servidor. O GitHub Actions entra por OIDC, só a partir da branch `main`, e só consegue enviar imagens e rodar o deploy nessa instância. |
+| CloudWatch | Recupera a instância se o hardware da AWS falhar e reinicia se o sistema parar de responder, avisando por e-mail. |
+| AWS Budgets | Avisa por e-mail quando o gasto do mês passa de 40% e de 100% de `monthly_budget_usd` (US$ 25), ou quando a previsão passa do limite. Ele conta o gasto **antes** dos créditos, para o aviso chegar enquanto ainda há crédito. |
+
+A região é `us-east-1`, cerca de 40% mais barata que São Paulo, e a latência de ~120 ms não pesa numa demo. O PostGIS não tem imagem ARM confiável, por isso a instância é x86 (t3) e não Graviton (t4g).
+
+**Pré-requisitos:** uma conta da AWS com um usuário administrador (não use a conta raiz no dia a dia), o [AWS CLI v2](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) configurado com `aws configure`, o [plugin do Session Manager](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html) e o [Terraform](https://developer.hashicorp.com/terraform/install) 1.9 ou mais novo.
+
+1. **Crie a infraestrutura.** Leva uns 3 minutos.
+   ```bash
+   cd infra/aws
+   cp terraform.tfvars.example terraform.tfvars   # preencha alert_email e privacy_controller
+   terraform init
+   terraform apply
+   ```
+   Confirme a inscrição no e-mail "AWS Notification - Subscription Confirmation", ou os alertas do CloudWatch não chegam. Se a conta já tiver o provedor OIDC do GitHub, use `create_github_oidc_provider = false`.
+2. **Envie o modelo do classificador.**
+   ```bash
+   aws s3 cp classifier.onnx "s3://$(terraform output -raw data_bucket)/models/classifier.onnx"
+   ```
+3. **Guarde os segredos no Parameter Store.** O deploy copia para o `deploy/.env` do servidor tudo o que estiver em `/spbemestar/`. O parâmetro padrão é gratuito.
+   ```bash
+   aws ssm put-parameter --name /spbemestar/BREVO_API_KEY --type SecureString --value "<chave da Brevo>"
+   aws ssm put-parameter --name /spbemestar/MAIL_FROM --type String --value "nao-responda@seudominio.com.br"
+   aws ssm put-parameter --name /spbemestar/ANTHROPIC_API_KEY --type SecureString --value "<chave da Anthropic>"
+   aws ssm put-parameter --name /spbemestar/CLASSIFIER_PROVIDER --type String --value cascade
+   ```
+   Para trocar um valor, rode de novo com `--overwrite` e faça um novo deploy. No Brevo, autorize o IP de `terraform output -raw public_ip` em Security → Authorised IPs.
+4. **Ligue o deploy no GitHub.** Rode `terraform output github_variables` e crie cada par como variável do repositório, em Settings → Secrets and variables → Actions → **Variables**. Nenhum é segredo: o acesso vem do OIDC.
+5. **Faça o primeiro deploy**, uns 5 minutos depois do `apply`, quando a instância terminou de instalar o Docker. Em Actions → **Deploy AWS** → Run workflow. O workflow gera as duas imagens, envia para o ECR e roda o [`deploy/aws/deploy.sh`](deploy/aws/deploy.sh) no servidor pelo SSM. Na primeira vez, o script cria o `deploy/.env` com senhas aleatórias (pelo `init-env.sh`), aponta o backup para o S3 e agenda o backup diário e o `monitor.sh`. Depois disso, cada push na `main` que passa no CI é publicado sozinho.
+6. **Abra o endereço** de `terraform output -raw url`. O certificado sai em alguns segundos na primeira visita.
+
+**Acessar o servidor**, sem SSH:
+```bash
+aws ssm start-session --target "$(terraform output -raw instance_id)"
+sudo -i
+cd /opt/spbemestar/deploy && docker compose ps && docker compose logs --tail 100 api
+```
+Guarde a `RESTIC_PASSWORD` do `/opt/spbemestar/deploy/.env` num gerenciador de senhas: sem ela, o backup do S3 não abre. O `./restore.sh` funciona igual ao da VPS.
+
+**Desligar tudo:** esvazie o bucket (`aws s3 rm "s3://$(terraform output -raw data_bucket)" --recursive`) e rode `terraform destroy`. Os dados do servidor e os backups são apagados.
+
+> O plano gratuito da AWS dá até US$ 200 em créditos e vale por 6 meses. Quando ele acaba, a conta precisa virar paga, ou é encerrada. Fique de olho nos e-mails do Budgets.
+
 ## Observabilidade
 
 ```bash
@@ -694,6 +759,7 @@ As regras que protegem a consistência de uma entidade ficam nela mesma — por 
 | Classificação | YOLO de classificação exportado em ONNX, executado em Java com ONNX Runtime (worker separado) |
 | Documentação | springdoc-openapi |
 | Observabilidade | Micrometer, OpenTelemetry (traceId), Prometheus, Grafana, Loki e Alloy |
+| Nuvem | AWS (EC2, ECR, S3, IAM com OIDC, SSM, CloudWatch, Budgets) com Terraform |
 | Testes | JUnit 6, Testcontainers |
 
 ## Roadmap
@@ -726,4 +792,5 @@ As regras que protegem a consistência de uma entidade ficam nela mesma — por 
 - [x] CI com GitHub Actions
 - [x] Observabilidade: métricas de negócio, logs em JSON, traceId de ponta a ponta, dashboard e alertas
 - [x] Deploy em VPS com Caddy (HTTPS automático), backups e segredos gerados
+- [x] Infraestrutura na AWS com Terraform e deploy contínuo pelo GitHub Actions (OIDC + SSM)
 - [ ] Demo pública no ar

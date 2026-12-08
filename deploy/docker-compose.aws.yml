@@ -1,0 +1,29 @@
+services:
+  caddy:
+    mem_limit: 96m
+
+  api:
+    image: ${API_IMAGE:?defina API_IMAGE no deploy/.env}
+    pull_policy: missing
+    mem_limit: 768m
+
+  worker:
+    image: ${WORKER_IMAGE:?defina WORKER_IMAGE no deploy/.env}
+    pull_policy: missing
+    mem_limit: 512m
+    environment:
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=50 -XX:+ExitOnOutOfMemoryError
+
+  postgres:
+    mem_limit: 384m
+    command: ["postgres", "-c", "shared_buffers=64MB", "-c", "max_connections=50", "-c", "work_mem=4MB"]
+
+  rabbitmq:
+    mem_limit: 320m
+
+  mongo:
+    mem_limit: 448m
+    command: ["--wiredTigerCacheSizeGB", "0.25"]
+
+  redis:
+    mem_limit: 96m
